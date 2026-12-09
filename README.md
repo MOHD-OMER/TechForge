@@ -95,7 +95,7 @@ Three constraints shape everything:
 |---|---|
 | `assets/css/` | Design system and per-section styles — 10 files |
 | `assets/js/` | Progress, search, roadmap renderer, topic manifest — 9 files |
-| `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 14 files |
+| `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 12 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |
 | `sw.js` · `manifest.json` | Service worker and PWA metadata |
