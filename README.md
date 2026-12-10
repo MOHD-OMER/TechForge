@@ -7,7 +7,7 @@
 **Computer science, end to end — free, open source, and built to be understood.**
 
 [![Live site](https://img.shields.io/badge/live-techforge--dev.vercel.app-4d9ef7?style=flat-square)](https://techforge-dev.vercel.app)
-[![Version](https://img.shields.io/badge/version-3.1.1-22c55e?style=flat-square)](RELEASES.md)
+[![Version](https://img.shields.io/badge/version-3.2.0-22c55e?style=flat-square)](RELEASES.md)
 [![License](https://img.shields.io/badge/license-MIT-8da0bb?style=flat-square)](LICENSE)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-22d3ee?style=flat-square)](#architecture)
 [![WCAG 2.1 AA](https://img.shields.io/badge/WCAG%202.1%20AA-enforced%20in%20CI-a78bfa?style=flat-square)](#verification)
@@ -73,6 +73,25 @@ with a definition to recite.
 Each track has a hub, a sidebar listing every lesson, and a roadmap. Lessons
 carry worked examples, interview questions and a short quiz; DSA topics add a
 Canvas visualizer.
+
+### Roadmaps
+
+Every roadmap — the 14 topic roadmaps and the 18 career paths — offers two
+views of the same graph, and remembers which one you chose:
+
+- **Tree** (the default) — a clickable map. The roadmap opens into its phases,
+  a phase into its steps, a step into its topics, one row per level, joined by
+  connectors drawn in the phase colour. Only one branch is open at a time, so
+  the whole tree always fits the screen: it scales itself after every click,
+  with zoom out / fit / zoom in controls. Hovering a node shows its summary and
+  lights the line into it; the ↗ beside a step opens its lesson. On phones the
+  rows wrap and are labelled instead of connected.
+- **Timeline** — the original top-to-bottom route, step by step, with the
+  topics beside each step and arrow-key navigation.
+
+Both views show what you have completed. Progress is kept in `localStorage`,
+so it never leaves your browser and needs no account. All motion is dropped
+under `prefers-reduced-motion`.
 
 ---
 
@@ -206,9 +225,10 @@ what is still missing.
 
 ## Releases
 
-Full notes in **[RELEASES.md](RELEASES.md)**. The current release is **v3.1.1**; **v3.1.0**
-is the one in which every roadmap node stopped being a placeholder and started
-opening a written lesson.
+Full notes in **[RELEASES.md](RELEASES.md)**. The current release is **v3.2.0**,
+which adds the interactive tree view to every roadmap; **v3.1.0** is the one in
+which every roadmap node stopped being a placeholder and started opening a
+written lesson.
 
 ---
 

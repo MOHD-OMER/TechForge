@@ -5,6 +5,34 @@ All notable changes to TechForge. Full tagged releases live on
 
 ---
 
+## v3.2.0 — Roadmaps as a clickable tree
+
+**2026-12-10** · roadmap renderer, one lesson page and tooling
+
+- **Tree view on every roadmap.** All 32 roadmaps open as a tree: the roadmap,
+  then its phases, then a phase's steps, then a step's topics, each level a row
+  joined to the one above by connectors in the phase colour. One branch is open
+  at a time, so the whole tree is always on screen — it fits itself to the width
+  after every open and close (85% or more on a 1366px screen), with zoom out /
+  fit / zoom in controls. The page widens to 1320px in tree view.
+- **Interactive nodes.** A ripple from the press point, a lift and glow on
+  hover, a pop when a node opens, tooltips with each step's summary, a hovered
+  node's connector lit, and a slide-in arrow on topic links. All of it is
+  dropped under `prefers-reduced-motion`.
+- **Timeline kept.** A Tree / Timeline switch above each roadmap; the choice is
+  remembered. Completed topics show in both views.
+- **Phones** get the same rows, wrapped and labelled, without connectors.
+- **Fixed:** `dsa/patterns.html` threw on load from a bit-visualiser script
+  copied in from another page; the dead block is removed.
+- **Removed:** `tools/sync-all-pages.mjs`, which imported a module that was
+  never committed and could not run, and its orphaned `tools/topic-content.json`.
+
+Verified: every roadmap in both themes (every phase, step and topic opens with
+its connector, nothing overflows, no script errors), axe-core over both views
+with no serious or critical violations, and every repository gate.
+
+---
+
 ## v3.1.1 — The README and the social card, generated
 
 **2026-08-10** · docs and tooling only — no lesson content changed
