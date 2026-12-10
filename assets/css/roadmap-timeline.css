@@ -407,3 +407,219 @@ a.rt-pill-node:focus-visible { outline: 2px solid var(--c); outline-offset: 2px;
      24×24. Its height already comes from the row. */
   .rt-badge { width: 24px; font-size: 9.5px; }
 }
+
+/* ── tree view ───────────────────────────────────────────────────────
+   The roadmap as a tree you open level by level: the roadmap at the root,
+   then its phases, then each phase's steps, then a step's sub-topics as
+   leaves. It borrows the timeline's language on purpose — the same surfaces,
+   borders, mono uppercase headings and per-phase colours — so the two views
+   read as one design, in both themes. */
+.tt-bar {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; flex-wrap: wrap; margin: 0 auto 18px;
+}
+.tt-switch {
+  display: inline-flex; padding: 4px; gap: 4px;
+  border: 1px solid var(--border2); border-radius: 999px; background: var(--surface);
+}
+.tt-switch button, .tt-reset {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 600 12.5px/1 var(--font-body); color: var(--text2);
+  background: transparent; border: 0; border-radius: 999px;
+  padding: 8px 14px; cursor: pointer;
+  transition: color var(--m-base, .18s) var(--m-out, ease), background var(--m-base, .18s) var(--m-out, ease);
+}
+.tt-switch button:hover, .tt-reset:hover { color: var(--text); }
+.tt-switch button[aria-pressed="true"] { background: var(--rt-accent, var(--blue)); color: var(--rt-ink); }
+.tt-switch button:focus-visible, .tt-reset:focus-visible { outline: 2px solid var(--rt-accent, var(--blue)); outline-offset: 2px; }
+
+/* only one view at a time */
+.rt-mount[data-view="tree"] .rt-road,
+.rt-mount[data-view="timeline"] .tt-view { display: none; }
+body.rt-mode-tree .rt-map, body.rt-mode-tree .rt-pill { display: none; }
+
+.tt-tools {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px 14px; flex-wrap: wrap; margin: 0 0 12px;
+}
+.tt-view .tt-reset { border: 1px solid var(--border2); background: var(--surface); padding: 7px 12px; }
+.tt-hint { text-align: center; margin: 0; font-size: 12.5px; color: var(--text2); }
+
+/* The canvas: the page's own surface with a faint dot grid, so it reads as a
+   diagram without becoming a different app inside the page. */
+.tt-stage {
+  --c: var(--rt-accent, var(--blue));
+  --tt-gap: 28px;
+  position: relative; overflow-x: auto; overflow-y: hidden;
+  padding: 36px 20px 44px; border-radius: 16px;
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--text3) 22%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    var(--bg2, var(--surface));
+  scrollbar-color: var(--border2) transparent;
+}
+
+.tt-tree, .tt-kids {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; justify-content: center; align-items: flex-start;
+}
+.tt-tree { width: max-content; min-width: 100%; }
+.tt-kids { position: relative; padding-top: var(--tt-gap); }
+.tt-kids[hidden], .tt-leaves[hidden] { display: none !important; }
+
+.tt-li {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: var(--tt-gap) 6px 0;
+}
+.tt-tree > .tt-li { padding-top: 0; }
+
+/* Connectors: a stem down from the parent, a bar across the siblings, a drop
+   into each child — borders, so no SVG or layout script. They take the
+   phase colour, faded, so an open branch is traceable at a glance. */
+.tt-li { --tt-line: color-mix(in srgb, var(--c) 45%, var(--border2)); }
+.tt-kids::before, .tt-leaves::before {
+  content: ''; position: absolute; top: 0; left: 50%; height: var(--tt-gap);
+  border-left: 2px solid var(--tt-line);
+}
+.tt-leaves::before { top: calc(-1 * var(--tt-gap)); }
+.tt-li::before, .tt-li::after {
+  content: ''; position: absolute; top: 0; right: 50%; width: 50%; height: var(--tt-gap);
+  border-top: 2px solid var(--tt-line);
+}
+.tt-li::after { right: auto; left: 50%; border-left: 2px solid var(--tt-line); }
+.tt-li:only-child::before { display: none; }
+.tt-li:only-child::after { border-top: 0; }
+.tt-li:first-child::before, .tt-li:last-child::after { border: 0 none; }
+.tt-li:last-child::before { border-right: 2px solid var(--tt-line); border-top-right-radius: 10px; }
+.tt-li:first-child::after { border-top-left-radius: 10px; }
+.tt-tree > .tt-li::before, .tt-tree > .tt-li::after { display: none; }
+
+.tt-cell { display: flex; align-items: center; gap: 6px; }
+
+/* ── nodes ─────────────────────────────────────────────────────────── */
+.tt-node {
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: 220px; padding: 9px 12px; border-radius: 12px;
+  font: 600 13px/1.35 var(--font-body); color: var(--text); text-align: left;
+  text-decoration: none; cursor: pointer;
+  background: var(--card, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c) 32%, var(--border));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  transition: transform var(--m-base, .18s) var(--m-out, ease),
+              border-color var(--m-base, .18s) var(--m-out, ease),
+              background var(--m-base, .18s) var(--m-out, ease);
+}
+.tt-node:hover { transform: translateY(-2px); border-color: var(--c); }
+.tt-node:focus-visible, .tt-go:focus-visible, .tt-leaf:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.tt-node[aria-expanded="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 9%, var(--card, var(--surface)));
+}
+
+/* root: the roadmap itself, filled with its accent like the spine nodes */
+.tt-d0 {
+  --c: var(--rt-accent, var(--blue));
+  padding: 12px 18px; border-radius: 14px; border: 0;
+  font: 800 14px/1.2 var(--font-mono); letter-spacing: 1.2px; text-transform: uppercase;
+  background: var(--c); color: var(--rt-ink);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--c) 28%, transparent);
+}
+.tt-d0:hover, .tt-d0[aria-expanded="true"] { background: var(--c); }
+/* phases: the timeline's band label, promoted to a node */
+.tt-d1 {
+  font: 700 11px/1.3 var(--font-mono); letter-spacing: 1.4px; text-transform: uppercase;
+  color: var(--c); padding: 10px 12px;
+}
+.tt-d2 .tt-label { font-weight: 600; }
+
+/* the step icon, same chip as on the timeline cards */
+.tt-ico {
+  flex: none; width: 24px; height: 24px; border-radius: 7px;
+  display: inline-grid; place-items: center; font-size: 14px;
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c) 45%, var(--border));
+  color: var(--c);
+}
+.tt-d0 .tt-ico { background: color-mix(in srgb, var(--rt-ink) 16%, transparent); border-color: transparent; color: var(--rt-ink); }
+.tt-count {
+  flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; font: 700 10.5px/1 var(--font-mono); letter-spacing: 0;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+.tt-d0 .tt-count { color: var(--rt-ink); background: color-mix(in srgb, var(--rt-ink) 18%, transparent); }
+.tt-chev { flex: none; font-size: 14px; opacity: .75; transition: transform var(--m-base, .18s) var(--m-out, ease); }
+.tt-node[aria-expanded="true"] .tt-chev { transform: rotate(180deg); }
+
+.tt-go {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none;
+  border-radius: 8px; color: var(--text2); text-decoration: none;
+  border: 1px solid var(--border2); background: var(--surface);
+  transition: color var(--m-base, .18s) var(--m-out, ease), border-color var(--m-base, .18s) var(--m-out, ease);
+}
+.tt-go:hover { color: var(--c); border-color: var(--c); }
+
+/* ── leaves ─────────────────────────────────────────────────────────
+   A step's sub-topics, wrapped in one tinted panel so a step with fourteen
+   of them stays one tidy block instead of a row running off both edges. The
+   pills are the timeline's subnode pills. */
+.tt-leaves {
+  position: relative; margin-top: var(--tt-gap);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  width: max-content; max-width: min(520px, 86vw); padding: 10px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--c) 40%, var(--border));
+  background: color-mix(in srgb, var(--c) 5%, var(--surface));
+}
+.tt-leaf, .tt-solo {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: var(--r-md, 8px);
+  font: 500 12.5px/1.45 var(--font-body); color: var(--text2); text-decoration: none;
+  background: var(--surface2, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c) 32%, var(--border));
+  transition: color var(--m-base, .18s) var(--m-out, ease), border-color var(--m-base, .18s) var(--m-out, ease);
+}
+a.tt-leaf:hover, a.tt-solo:hover { color: var(--text); border-color: var(--c); }
+.tt-solo { font-weight: 600; color: var(--text); padding: 9px 12px; border-radius: 12px; }
+.tt-soon { cursor: default; border-style: dashed; }
+.tt-tag {
+  font: 700 9px/1 var(--font-mono); letter-spacing: .8px; text-transform: uppercase;
+  padding: 3px 5px; border-radius: 5px; color: var(--text3); border: 1px solid var(--border2);
+}
+.tt-check { display: none; font-size: 13px; color: var(--green); }
+.tt-done .tt-check { display: inline; }
+.tt-leaf.tt-done, .tt-solo.tt-done { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+.tt-go.tt-done { color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+
+/* children ease in when their parent opens */
+@keyframes ttIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.tt-kids:not([hidden]) > .tt-li, .tt-leaves:not([hidden]) { animation: ttIn var(--m-base, .22s) var(--m-out, ease) both; }
+@media (prefers-reduced-motion: reduce) {
+  .tt-kids:not([hidden]) > .tt-li, .tt-leaves:not([hidden]) { animation: none; }
+  .tt-node, .tt-leaf, .tt-solo, .tt-go, .tt-chev { transition: none; }
+  .tt-node:hover { transform: none; }
+}
+
+/* phones: the same tree turned on its side — children indent under their
+   parent instead of fanning out, so nothing needs sideways scrolling */
+@media (max-width: 720px) {
+  .tt-stage { padding: 18px 12px 20px; overflow-x: hidden; }
+  .tt-tree, .tt-kids { display: block; width: auto; min-width: 0; }
+  .tt-kids { padding: 0 0 0 14px; margin-left: 12px; }
+  .tt-kids::before { display: none; }
+  .tt-li { display: block; padding: 8px 0 0 16px; }
+  .tt-tree > .tt-li { padding: 0; }
+  .tt-li::before, .tt-li:first-child::before, .tt-li:last-child::before {
+    display: block; top: 0; left: 0; right: auto; width: 14px; height: 28px;
+    border: 0; border-left: 2px solid var(--tt-line); border-bottom: 2px solid var(--tt-line);
+    border-radius: 0 0 0 8px;
+  }
+  .tt-li::after, .tt-li:first-child::after, .tt-li:last-child::after, .tt-li:only-child::after {
+    top: 0; bottom: 0; left: 0; right: auto; width: 0; height: auto;
+    border: 0; border-left: 2px solid var(--tt-line); border-radius: 0;
+  }
+  .tt-li:last-child::after { display: none; }
+  .tt-tree > .tt-li::before, .tt-tree > .tt-li::after { display: none; }
+  .tt-node { max-width: none; }
+  .tt-leaves { margin: 8px 0 0 16px; width: auto; max-width: none; justify-content: flex-start; }
+  .tt-leaves::before { display: none; }
+}

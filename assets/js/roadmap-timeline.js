@@ -510,8 +510,10 @@
     update();
 
     /* j/k and the arrows step through, the way the rest of the site's
-       keyboard shortcuts behave. Never while typing. */
+       keyboard shortcuts behave. Never while typing, and never while the
+       tree view is showing — the steps are hidden then. */
     document.addEventListener('keydown', function (e) {
+      if (document.body.classList.contains('rt-mode-tree')) return;
       var el = document.activeElement;
       var tag = (el && el.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
@@ -526,13 +528,247 @@
     });
   }
 
+  /* ── tree view ────────────────────────────────────────────────────────
+     The same graph drawn as a tree you open one level at a time: the roadmap
+     at the root, its phases (bands) below, each phase's steps below that, and
+     a step's sections or detours as the leaves. Opening a branch closes its
+     siblings, so the tree only ever shows one path deep and stays readable
+     instead of growing several thousand pixels wide. */
+  var treeSeq = 0;
+
+  function treeLeaf(k) {
+    var soon = k.status === 'soon';
+    var topic = soon ? null : topicOf(k.href);
+    var label = '<span class="tt-label">' + esc(k.t) + '</span>' +
+      (soon ? '<span class="tt-tag">soon</span>' : '') +
+      (k.tier === 'branch' ? '<span class="tt-tag">optional</span>' : '') +
+      '<i class="ti ti-check tt-check" aria-hidden="true"></i>';
+    var attrs = ' class="tt-leaf' + (soon ? ' tt-soon' : '') + '"' +
+      (topic ? ' data-topic="' + esc(topic) + '"' : '');
+    if (soon) return '<span' + attrs + ' aria-disabled="true">' + label + '</span>';
+    if (!k.href) return '<span' + attrs + '>' + label + '</span>';
+    return '<a' + attrs + ' href="' + esc(k.href) + '">' + label + '</a>';
+  }
+
+  /* A branch node: a button that opens its children, plus a count so you can
+     see how much is inside before you open it. */
+  function treeBranch(depth, labelHtml, title, count, childHtml, open, extra, colour) {
+    var id = 'tt-c-' + (++treeSeq);
+    return '<li class="tt-li"' + (colour ? ' style="--c:' + colour + '"' : '') + '>' +
+      '<div class="tt-cell">' +
+        '<button type="button" class="tt-node tt-d' + depth + '"' +
+          ' aria-expanded="' + open + '" aria-controls="' + id + '"' +
+          ' aria-label="' + (open ? 'Collapse ' : 'Expand ') + esc(title) + '"' +
+          ' data-title="' + esc(title) + '">' +
+          labelHtml +
+          '<span class="tt-count" aria-hidden="true">' + count + '</span>' +
+          '<i class="ti ti-chevron-down tt-chev" aria-hidden="true"></i>' +
+        '</button>' + (extra || '') +
+      '</div>' +
+      childHtml(id, open) +
+    '</li>';
+  }
+
+  function stepNode(step, kids) {
+    var soon = step.status === 'soon';
+    var topic = soon ? null : topicOf(step.href);
+    var icon = step.i ? '<i class="ti ' + esc(step.i) + ' tt-ico" aria-hidden="true"></i>' : '';
+    var label = icon + '<span class="tt-label">' + esc(step.t) + '</span>' +
+      (soon ? '<span class="tt-tag">soon</span>' : '');
+
+    if (!kids.length) {
+      var check = '<i class="ti ti-check tt-check" aria-hidden="true"></i>';
+      var attrs = ' class="tt-node tt-d2 tt-solo"' + (topic ? ' data-topic="' + esc(topic) + '"' : '');
+      var node = soon || !step.href
+        ? '<span' + attrs + (soon ? ' aria-disabled="true"' : '') + '>' + label + check + '</span>'
+        : '<a' + attrs + ' href="' + esc(step.href) + '">' + label + check + '</a>';
+      return '<li class="tt-li"><div class="tt-cell">' + node + '</div></li>';
+    }
+
+    /* The step has its own lesson too, so it keeps a link beside the button
+       that opens its sub-topics. */
+    var go = soon || !step.href ? '' :
+      '<a class="tt-go" href="' + esc(step.href) + '" aria-label="Open ' + esc(step.t) + '"' +
+        (topic ? ' data-topic="' + esc(topic) + '"' : '') + '>' +
+        '<i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>';
+
+    return treeBranch(2, label, step.t, kids.length, function (id, open) {
+      return '<div class="tt-leaves" id="' + id + '"' + (open ? '' : ' hidden') + '>' +
+        kids.map(treeLeaf).join('') + '</div>';
+    }, false, go);
+  }
+
+  function renderTree(graph) {
+    var nodes = graph.nodes || [];
+    var steps = orderSpine(nodes);
+    if (!steps.length) return null;
+    var buckets = groupChildren(nodes, steps);
+
+    /* Bands, in the order they first appear. A step with no band of its own
+       belongs to the band before it, as in the timeline; steps before the first
+       band hang straight off the root. */
+    var groups = [];
+    var current = null;
+    steps.forEach(function (s) {
+      if (s.g && (!current || current.name !== s.g)) {
+        current = { name: s.g, steps: [] };
+        groups.push(current);
+      }
+      if (current) current.steps.push(s);
+      else groups.push({ name: null, steps: [s] });
+    });
+
+    function stepsHtml(list) {
+      return list.map(function (s) { return stepNode(s, buckets[s.id] || []); }).join('');
+    }
+
+    /* each phase keeps the colour the timeline gives it, so switching views
+       does not repaint the roadmap */
+    var bandNo = 0;
+    var rootChildren = groups.map(function (grp) {
+      if (!grp.name) return stepsHtml(grp.steps);
+      var colour = BAND_COLOURS[bandNo++ % BAND_COLOURS.length];
+      return treeBranch(1, '<span class="tt-label">' + esc(grp.name) + '</span>', grp.name,
+        grp.steps.length, function (id, open) {
+          return '<ul class="tt-kids" id="' + id + '"' + (open ? '' : ' hidden') + '>' +
+            stepsHtml(grp.steps) + '</ul>';
+        }, false, '', colour);
+    }).join('');
+
+    var title = graph.title || 'Roadmap';
+    var rootLabel = '<i class="ti ti-route tt-ico" aria-hidden="true"></i>' +
+      '<span class="tt-label">' + esc(title) + '</span>';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'tt-view';
+    wrap.innerHTML =
+      '<div class="tt-tools"><p class="tt-hint">Click a node to open what is inside it. ' +
+        '<i class="ti ti-arrow-up-right" aria-hidden="true"></i> opens the lesson.</p></div>' +
+      '<div class="tt-stage"><ul class="tt-tree">' +
+        treeBranch(0, rootLabel, title, groups.length, function (id, open) {
+          return '<ul class="tt-kids" id="' + id + '"' + (open ? '' : ' hidden') + '>' +
+            rootChildren + '</ul>';
+        }, true) +
+      '</ul></div>';
+    return wrap;
+  }
+
+  function setOpen(btn, open) {
+    var box = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!box) return;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', (open ? 'Collapse ' : 'Expand ') + (btn.dataset.title || ''));
+    box.hidden = !open;
+    /* closing a branch closes everything under it, so reopening it later
+       starts from one level again rather than from a stale deep path */
+    if (!open) {
+      Array.prototype.forEach.call(box.querySelectorAll('.tt-node[aria-expanded="true"]'),
+        function (b) { setOpen(b, false); });
+    }
+  }
+
+  function wireTree(tree) {
+    var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    tree.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('button.tt-node');
+      if (!btn) return;
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      if (open) {
+        /* one branch open per level: close the siblings first */
+        var li = btn.closest('.tt-li');
+        var parent = li && li.parentNode;
+        if (parent) {
+          Array.prototype.forEach.call(parent.children, function (sib) {
+            if (sib === li) return;
+            var b = sib.querySelector(':scope > .tt-cell > button.tt-node');
+            if (b && b.getAttribute('aria-expanded') === 'true') setOpen(b, false);
+          });
+        }
+      }
+      setOpen(btn, open);
+      if (open) {
+        var box = document.getElementById(btn.getAttribute('aria-controls'));
+        if (box && box.scrollIntoView) {
+          global.requestAnimationFrame(function () {
+            box.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+          });
+        }
+      }
+    });
+
+    var reset = tree.querySelector('.tt-reset');
+    if (reset) reset.addEventListener('click', function () {
+      Array.prototype.forEach.call(tree.querySelectorAll('.tt-kids .tt-node[aria-expanded="true"]'),
+        function (b) { setOpen(b, false); });
+    });
+  }
+
+  function paintTree(tree) {
+    Array.prototype.forEach.call(tree.querySelectorAll('[data-topic]'), function (el) {
+      el.classList.toggle('tt-done', progress().is(el.dataset.topic));
+    });
+  }
+
+  /* ── view switch ──────────────────────────────────────────────────────
+     Tree is the default; the timeline stays one click away, and the choice is
+     remembered across roadmaps. */
+  var VIEW_KEY = 'tf_roadmap_view';
+
+  function savedView() {
+    try { return global.localStorage.getItem(VIEW_KEY) === 'timeline' ? 'timeline' : 'tree'; }
+    catch (e) { return 'tree'; }
+  }
+
   function mount(mountEl, dataEl) {
     if (!mountEl || !dataEl) return;
     var graph;
     try { graph = JSON.parse(dataEl.textContent); } catch (err) { return; }
     if (graph.accent) mountEl.style.setProperty('--rt-accent', graph.accent);
     var view = render(mountEl, graph);
-    if (view) wire(view);
+    if (!view) return;
+
+    var tree = renderTree(graph);
+    if (tree) {
+      var bar = document.createElement('div');
+      bar.className = 'tt-bar';
+      bar.innerHTML =
+        '<div class="tt-switch" role="group" aria-label="Roadmap view">' +
+          '<button type="button" data-view="tree"><i class="ti ti-binary-tree" aria-hidden="true"></i>Tree</button>' +
+          '<button type="button" data-view="timeline"><i class="ti ti-timeline" aria-hidden="true"></i>Timeline</button>' +
+        '</div>' +
+        '<button type="button" class="tt-reset"><i class="ti ti-arrows-minimize" aria-hidden="true"></i>Collapse all</button>';
+      tree.querySelector('.tt-tools').appendChild(bar.querySelector('.tt-reset'));
+      mountEl.insertBefore(bar, mountEl.firstChild);
+      mountEl.insertBefore(tree, view.road);
+
+      var apply = function (mode) {
+        mountEl.dataset.view = mode;
+        document.body.classList.toggle('rt-mode-tree', mode === 'tree');
+        Array.prototype.forEach.call(bar.querySelectorAll('[data-view]'), function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.view === mode));
+        });
+        if (mode === 'tree') {
+          paintTree(tree);
+          /* a wide tree starts scrolled to its left edge; centre the root */
+          var stage = tree.querySelector('.tt-stage');
+          if (stage) stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+        }
+        global.dispatchEvent(new Event('scroll'));
+      };
+      bar.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-view]');
+        if (!b) return;
+        try { global.localStorage.setItem(VIEW_KEY, b.dataset.view); } catch (err) { /* private mode */ }
+        apply(b.dataset.view);
+      });
+      global.addEventListener('storage', function (e) {
+        if (!e.key || e.key === 'tf_completed_topics') paintTree(tree);
+      });
+      wireTree(tree);
+      apply(savedView());
+    }
+    wire(view);
   }
 
   function init() {
@@ -545,5 +781,5 @@
     init();
   }
 
-  global.TFRoadmapTimeline = { render: render, mount: mount };
+  global.TFRoadmapTimeline = { render: render, renderTree: renderTree, mount: mount };
 }(typeof window !== 'undefined' ? window : globalThis));
