@@ -18,11 +18,25 @@ Work on `edu`, not yet in a tagged release.
   own cards, with a button to the best place to start, and the matching cards
   are badged where they sit. *Turn off* hides the picks without forgetting the
   level. Every pick is a page that exists today.
-- **No login, fully offline.** The level is kept in `localStorage` on the
-  device, like progress and the theme. `level.js` is loaded by `utils.js`, so
-  no page lists it, and the service worker caches it like any other asset.
+- **Roadmap or career, straight after the level.** The popup's second step
+  asks whether you want to *follow a roadmap* or *aim for a career*; the third
+  lists them with the ones suggested for your level first, and opens the one
+  you pick. Each step can be skipped or stepped back from.
+- **Progress ring, top right of the home page.** A donut showing how much of
+  your chosen roadmap or career is done (lessons done, total and percent), with
+  *Continue* and *Change goal*; with no goal it shows progress across the whole
+  site. It reads the same completed-lesson list as the lessons, roadmaps and
+  dashboard. The home page's *For you* start button follows the goal too.
+- **No login, fully offline.** The level and the goal are kept in
+  `localStorage` on the device, like progress and the theme. `level.js` is
+  loaded by `utils.js`, so no page lists it; it loads `goals.js` (12 KB, built
+  by `npm run build:goals`) only when a goal is needed, and the service worker
+  caches both like any other asset. `npm run check:goals` fails CI when a
+  roadmap changes and `goals.js` is not rebuilt.
 - **Fixed:** the home page still said "7 learning tracks" above the 16 track
   cards.
+- **Fixed:** the home page scrolled sideways by 6px on phones in the light
+  theme — the glow behind the hero monitor reached past the screen.
 - **Fixed:** the "B+ Trees" label on the DSA page used a fixed light purple
   that was too faint to read in the light theme (contrast 2.98:1); it now uses
   the theme's pink, readable in both themes.
@@ -32,7 +46,12 @@ match the level, every link resolves, no duplicate ids, no script errors), the
 first-visit flow (asked once, Escape remembered, keyboard choice), turning the
 picks off and on, the navbar button on a lesson two folders deep, a phone
 layout with no sideways scrolling, and axe-core with no serious or critical
-violations.
+violations. For the goal step and ring: all three popup steps by keyboard and
+Back, suggestions per level, picking a roadmap and a career (also from a lesson
+two folders deep) opens the right page, the ring's percent matches the
+completed lessons, *Change goal* and *Clear my goal*, a goal that no longer
+exists falls back to the whole site, a change in another tab updates the ring,
+and the phone layout, in both themes.
 
 ---
 

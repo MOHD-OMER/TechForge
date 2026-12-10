@@ -132,6 +132,7 @@ const GATE_DESC = {
   'check:cache': 'No versioned asset is stale against its last edit',
   'check:readme': 'This README matches the repository',
   'check:og': 'The social card matches the site',
+  'check:goals': 'The home progress ring\'s goal lists match the roadmaps',
   a11y: 'axe-core over every page in both themes',
 };
 blocks.gates = [

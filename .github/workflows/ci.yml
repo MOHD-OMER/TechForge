@@ -111,6 +111,12 @@ jobs:
       - name: Check the social card matches the site
         run: npm run check:og
 
+      # The home page's progress ring reads each goal's lesson list from
+      # goals.js, baked from the roadmaps. A roadmap that gains a lesson must
+      # move the ring too.
+      - name: Check the goal lists match the roadmaps
+        run: npm run check:goals
+
       # lychee checks the deployed site, where a root-absolute path resolves.
       # These pages also have to open from disk, where it does not.
       - name: Check local links resolve from disk

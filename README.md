@@ -153,9 +153,27 @@ was.
 
 The picks show on the home page (tracks), the roadmaps page and the roles
 page. Change your level any time from the 🎓 button in the navbar, or turn the
-picks off without forgetting it. The choice is stored in `localStorage` on your
-device only — **there is no login and no account**, so it works offline and
-never leaves your browser.
+picks off without forgetting it.
+
+Right after the level, the same popup asks **what you want to do first**:
+
+1. **Follow a roadmap** — one subject end to end (Python, DSA, System Design …), or
+2. **Aim for a career** — everything one job needs, in order (Backend, Data Analyst, DevOps …).
+
+Then it lists the roadmaps or careers, with the ones suggested for your level
+first, and opens the one you pick. Every step can be skipped.
+
+### 🎯 Your progress, top right
+
+The home page shows a **progress ring** in its top-right corner: how much of
+your chosen roadmap or career you have done (*12 of 46 lessons · 26%*), with
+**Continue** to jump back in and **Change goal**. With no goal set it shows
+your progress across every lesson on the site. It counts the same ticks as the
+lessons, the roadmaps and the dashboard, so they always agree.
+
+The level, the goal and your progress are stored in `localStorage` on your
+device only — **there is no login and no account**, so it all works offline
+and never leaves your browser.
 
 ---
 
@@ -235,8 +253,8 @@ Three constraints shape everything:
 | Path | Contents |
 |---|---|
 | `assets/css/` | Design system and per-section styles — 10 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 10 files |
-| `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 12 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 11 files |
+| `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 13 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |
 | `sw.js` · `manifest.json` | Service worker and PWA metadata |
@@ -248,7 +266,9 @@ the search index, section hubs, progress tracking and the generators all read
 from it. Roadmaps are JSON graphs embedded in each page and drawn by
 `assets/js/roadmap-timeline.js`. The level feature is `assets/js/level.js`,
 loaded on every page by `utils.js`; what each level is shown first is the
-`LEVELS` table at the top of that file.
+`LEVELS` table at the top of that file. What each roadmap and career covers,
+for the progress ring, is baked into `assets/js/goals.js` by
+`npm run build:goals` from the roadmaps themselves.
 
 ---
 
@@ -273,6 +293,7 @@ was wired into CI. They run on every push.
 | `npm run check:cache` | No versioned asset is stale against its last edit |
 | `npm run check:readme` | This README matches the repository |
 | `npm run check:og` | The social card matches the site |
+| `npm run check:goals` | The home progress ring's goal lists match the roadmaps |
 | `npm run a11y` | axe-core over every page in both themes |
 <!-- gates:end -->
 
