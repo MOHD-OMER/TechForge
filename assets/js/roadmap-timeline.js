@@ -418,8 +418,6 @@
     });
 
     paintProgress();
-    /* the flowchart ticks topics off too, and keeps this summary in step */
-    view.repaint = paintProgress;
 
     /* Disclosure toggles, delegated — one listener beats fifty. Everything
        starts expanded: a roadmap that opens collapsed reads as a file tree,
@@ -513,9 +511,9 @@
 
     /* j/k and the arrows step through, the way the rest of the site's
        keyboard shortcuts behave. Never while typing, and never while the
-       flowchart is showing — the steps are hidden then. */
+       tree view is showing — the steps are hidden then. */
     document.addEventListener('keydown', function (e) {
-      if (document.body.classList.contains('rt-mode-flow')) return;
+      if (document.body.classList.contains('rt-mode-tree')) return;
       var el = document.activeElement;
       var tag = (el && el.tagName) || '';
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
@@ -530,16 +528,53 @@
     });
   }
 
-  /* ── flowchart view ───────────────────────────────────────────────────
-     The whole roadmap on one canvas, laid out like an architecture diagram:
-     each phase is a labelled boundary, each step a card inside it, and wires
-     run step to step in teaching order. Nothing is hidden behind a click —
-     clicking a card selects it and opens its detail panel (sub-topics, the
-     lesson, completion, previous/next) beside the chart. Same #rgGraph data
-     as the timeline, so the validators cover both. */
-  var FLOW_MQ = '(max-width: 900px)';
+  /* ── tree view ────────────────────────────────────────────────────────
+     The same graph drawn as a tree you open one level at a time: the roadmap
+     at the root, its phases (bands) below, each phase's steps below that, and
+     a step's sections or detours as the leaves. Opening a branch closes its
+     siblings, so the tree only ever shows one path deep and stays readable
+     instead of growing several thousand pixels wide. */
+  var treeSeq = 0;
 
-  function flowModel(graph) {
+  function treeLeaf(k) {
+    var soon = k.status === 'soon';
+    var topic = soon ? null : topicOf(k.href);
+    var label = '<span class="tt-label">' + esc(k.t) + '</span>' +
+      (soon ? '<span class="tt-tag">soon</span>' : '') +
+      (k.tier === 'branch' ? '<span class="tt-tag">optional</span>' : '') +
+      '<i class="ti ti-check tt-check" aria-hidden="true"></i>' +
+      (soon || !k.href ? '' : '<i class="ti ti-arrow-up-right tt-arrow" aria-hidden="true"></i>');
+    var attrs = ' class="tt-leaf' + (soon ? ' tt-soon' : '') + '"' +
+      (topic ? ' data-topic="' + esc(topic) + '"' : '');
+    if (soon) return '<span' + attrs + ' aria-disabled="true">' + label + '</span>';
+    if (!k.href) return '<span' + attrs + '>' + label + '</span>';
+    return '<a' + attrs + ' href="' + esc(k.href) + '">' + label + '</a>';
+  }
+
+  /* A branch node: a button that opens its children, plus a count so you can
+     see how much is inside before you open it. */
+  /* A node that opens a row below it. `level` is its depth (0 root, 1 phase,
+     2 step); the row it opens is `rowId`. */
+  function treeButton(level, labelHtml, title, count, rowId, open, colour, tip) {
+    return '<button type="button" class="tt-node tt-d' + level + '" data-level="' + level + '"' +
+      ' aria-expanded="' + open + '" aria-controls="' + rowId + '"' +
+      ' aria-label="' + (open ? 'Collapse ' : 'Expand ') + esc(title) + '"' +
+      (colour ? ' style="--c:' + colour + '"' : '') +
+      (tip ? ' data-tip="' + esc(tip) + '"' : '') +
+      ' data-title="' + esc(title) + '">' +
+      labelHtml +
+      '<span class="tt-count" aria-hidden="true">' + count + '</span>' +
+      '<i class="ti ti-chevron-down tt-chev" aria-hidden="true"></i>' +
+    '</button>';
+  }
+
+  /* Rows, not nesting. Only one branch is ever open per level, so the tree is
+     drawn as one row per level — root, phases, the open phase's steps, the
+     open step's topics — each centred on the full width. A nested tree grew
+     sideways from whichever phase was open, and opening one near an edge
+     doubled its width; rows keep the whole thing on screen at a readable
+     size. Lines are drawn from each open node down into its row. */
+  function renderTree(graph) {
     var nodes = graph.nodes || [];
     var steps = orderSpine(nodes);
     if (!steps.length) return null;
@@ -548,320 +583,315 @@
     var groups = [], current = null, bandNo = 0;
     steps.forEach(function (s) {
       if (!current || (s.g && s.g !== current.name)) {
-        current = {
-          name: s.g || graph.title || 'Start',
-          colour: BAND_COLOURS[bandNo++ % BAND_COLOURS.length],
-          steps: [],
-        };
+        current = { name: s.g || 'Start', colour: BAND_COLOURS[bandNo++ % BAND_COLOURS.length], steps: [] };
         groups.push(current);
       }
       current.steps.push(s);
     });
 
-    var flat = [];
+    var title = graph.title || 'Roadmap';
+    var rootRow = 'tt-c-' + (++treeSeq);
+    var phaseCells = '', stepRows = '', leafRows = '';
+
     groups.forEach(function (grp, gi) {
+      var stepsRow = 'tt-c-' + (++treeSeq);
+      phaseCells += '<div class="tt-cell" style="--c:' + grp.colour + '">' +
+        treeButton(1, '<span class="tt-label">' + esc(grp.name) + '</span>', grp.name, grp.steps.length,
+          stepsRow, false, grp.colour,
+          grp.steps.length + (grp.steps.length === 1 ? ' step: ' : ' steps: ') +
+            grp.steps.map(function (st) { return st.t; }).join(' · ')) +
+      '</div>';
+
+      var cells = '';
       grp.steps.forEach(function (s) {
-        flat.push({ step: s, kids: buckets[s.id] || [], group: grp, gi: gi, i: flat.length });
+        var kids = buckets[s.id] || [];
+        var soon = s.status === 'soon';
+        var topic = soon ? null : topicOf(s.href);
+        var icon = s.i ? '<i class="ti ' + esc(s.i) + ' tt-ico" aria-hidden="true"></i>' : '';
+        var label = icon + '<span class="tt-label">' + esc(s.t) + '</span>' +
+          (soon ? '<span class="tt-tag">soon</span>' : '');
+
+        if (!kids.length) {
+          var attrs = ' class="tt-node tt-d2 tt-solo"' + (topic ? ' data-topic="' + esc(topic) + '"' : '') +
+            (s.s ? ' data-tip="' + esc(s.s) + '"' : '');
+          var check = '<i class="ti ti-check tt-check" aria-hidden="true"></i>';
+          cells += '<div class="tt-cell">' + (soon || !s.href
+            ? '<span' + attrs + (soon ? ' aria-disabled="true"' : '') + '>' + label + check + '</span>'
+            : '<a' + attrs + ' href="' + esc(s.href) + '">' + label + check + '</a>') + '</div>';
+          return;
+        }
+
+        var leavesRow = 'tt-c-' + (++treeSeq);
+        var go = soon || !s.href ? '' :
+          '<a class="tt-go" href="' + esc(s.href) + '" aria-label="Open ' + esc(s.t) + '"' +
+            (topic ? ' data-topic="' + esc(topic) + '"' : '') + '>' +
+            '<i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>';
+        cells += '<div class="tt-cell">' +
+          treeButton(2, label, s.t, kids.length, leavesRow, false, '', s.s || '') + go + '</div>';
+        leafRows += '<div class="tt-row tt-r3 tt-leaves" id="' + leavesRow + '" style="--c:' + grp.colour + '"' +
+          ' data-label="Topics in ' + esc(s.t) + '" hidden>' + kids.map(treeLeaf).join('') + '</div>';
       });
+      stepRows += '<div class="tt-row tt-r2" id="' + stepsRow + '" style="--c:' + grp.colour + '"' +
+        ' data-label="Phase ' + (gi + 1) + ' · ' + esc(grp.name) + '" hidden>' + cells + '</div>';
     });
-    return { groups: groups, flat: flat };
-  }
 
-  function flowTopic(node) {
-    return node.status === 'soon' ? null : topicOf(node.href);
-  }
-
-  function renderFlow(graph) {
-    var model = flowModel(graph);
-    if (!model) return null;
-
-    var html = '';
-    model.groups.forEach(function (grp, gi) {
-      html += '<section class="fc-group" style="--c:' + grp.colour + '" aria-label="Phase ' + (gi + 1) + ': ' + esc(grp.name) + '">' +
-        '<header class="fc-glabel"><span class="fc-gnum">' + (gi < 9 ? '0' : '') + (gi + 1) + '</span>' +
-          esc(grp.name) + '<span class="fc-gmeta">' + grp.steps.length + (grp.steps.length === 1 ? ' step' : ' steps') + '</span></header>' +
-        '<div class="fc-row">';
-      model.flat.forEach(function (it) {
-        if (it.group !== grp) return;
-        var s = it.step, soon = s.status === 'soon';
-        var topic = flowTopic(s);
-        html += '<button type="button" class="fc-card' + (soon ? ' fc-soon' : '') + '" data-i="' + it.i + '"' +
-          (topic ? ' data-topic="' + esc(topic) + '"' : '') +
-          ' aria-pressed="false" aria-controls="fcPanel"' +
-          ' aria-label="Step ' + (it.i + 1) + ': ' + esc(s.t) + (soon ? ' (coming soon)' : '') + '">' +
-          '<span class="fc-top">' +
-            '<span class="fc-ico"><i class="ti ' + esc(s.i || 'ti-point') + '" aria-hidden="true"></i></span>' +
-            '<span class="fc-title">' + esc(s.t) + '</span>' +
-          '</span>' +
-          '<span class="fc-sub">' + (s.s ? esc(s.s) : (it.kids.length ? it.kids.length + (it.kids.length === 1 ? ' sub-topic' : ' sub-topics') : 'Step ' + (it.i + 1))) + '</span>' +
-          '<span class="fc-foot">' +
-            '<span class="fc-num">STEP ' + (it.i < 9 ? '0' : '') + (it.i + 1) + '</span>' +
-            '<span class="fc-badge">' + (soon ? 'SOON' : it.kids.length ? it.kids.length + (it.kids.length === 1 ? ' TOPIC' : ' TOPICS') : 'LESSON') + '</span>' +
-            '<span class="fc-done-badge"><i class="ti ti-check" aria-hidden="true"></i>DONE</span>' +
-          '</span>' +
-          '<span class="fc-meter" aria-hidden="true"><span></span></span>' +
-        '</button>';
-      });
-      html += '</div></section>';
-    });
+    var rootLabel = '<i class="ti ti-route tt-ico" aria-hidden="true"></i>' +
+      '<span class="tt-label">' + esc(title) + '</span>';
 
     var wrap = document.createElement('div');
-    wrap.className = 'fc-view';
+    wrap.className = 'tt-view';
     wrap.innerHTML =
-      '<div class="fc-legend" aria-hidden="true">' +
-        '<span class="fc-leg-title">Legend</span>' +
-        '<span><i class="fc-dot fc-dot-done"></i>Done</span>' +
-        '<span><i class="fc-dot fc-dot-sel"></i>Selected</span>' +
-        '<span><i class="fc-dot fc-dot-soon"></i>Coming soon</span>' +
-        '<span class="fc-leg-hint">Click a step to see its topics</span>' +
-      '</div>' +
-      '<div class="fc-layout">' +
-        '<div class="fc-canvas"><svg class="fc-wires" aria-hidden="true"></svg>' + html + '</div>' +
-        '<aside class="fc-panel" id="fcPanel" aria-live="polite"></aside>' +
-      '</div>';
-    return { el: wrap, model: model };
+      '<div class="tt-tools"><p class="tt-hint">Click a node to open what is inside it. ' +
+        '<i class="ti ti-arrow-up-right" aria-hidden="true"></i> opens the lesson.</p>' +
+        '<div class="tt-zoom" role="group" aria-label="Zoom">' +
+          '<button type="button" class="tt-zbtn" data-zoom="out" aria-label="Zoom out"><i class="ti ti-minus" aria-hidden="true"></i></button>' +
+          '<button type="button" class="tt-zbtn tt-zfit" data-zoom="fit" aria-label="Fit the whole tree on screen"><i class="ti ti-arrows-maximize" aria-hidden="true"></i><span class="tt-zval">100%</span></button>' +
+          '<button type="button" class="tt-zbtn" data-zoom="in" aria-label="Zoom in"><i class="ti ti-plus" aria-hidden="true"></i></button>' +
+        '</div></div>' +
+      '<div class="tt-stage"><div class="tt-tree">' +
+        '<svg class="tt-lines" aria-hidden="true"></svg>' +
+        '<div class="tt-row tt-r0"><div class="tt-cell">' +
+          treeButton(0, rootLabel, title, groups.length, rootRow, true, '', '') + '</div></div>' +
+        '<div class="tt-row tt-r1" id="' + rootRow + '" data-label="Phases">' + phaseCells + '</div>' +
+        stepRows + leafRows +
+      '</div></div>';
+    return wrap;
   }
 
-  /* An orthogonal wire with rounded elbows, from the right edge of one card to
-     the left edge of the next when they share a row, otherwise down out of the
-     first, across, and into the top of the next. */
-  function wirePath(a, b) {
-    var r = 10, d;
-    if (Math.abs(a.cy - b.cy) < 4 && b.l > a.r) {
-      d = 'M' + a.r + ' ' + a.cy + ' H' + b.l;
-    } else {
-      var x1 = a.cx, y1 = a.b, x2 = b.cx, y2 = b.t;
-      var my = y1 + Math.max(14, (y2 - y1) / 2);
-      if (Math.abs(x2 - x1) < 2 * r) {
-        d = 'M' + x1 + ' ' + y1 + ' V' + y2;
-      } else {
-        var dir = x2 > x1 ? 1 : -1;
-        d = 'M' + x1 + ' ' + y1 + ' V' + (my - r) +
-          ' Q' + x1 + ' ' + my + ' ' + (x1 + dir * r) + ' ' + my +
-          ' H' + (x2 - dir * r) +
-          ' Q' + x2 + ' ' + my + ' ' + x2 + ' ' + (my + r) +
-          ' V' + y2;
-      }
-    }
-    return d;
+  function setOpen(tree, btn, open) {
+    var row = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!row) return;
+    var level = +btn.dataset.level;
+    /* one path open: opening or closing a node closes everything at its level
+       and below, other than itself */
+    Array.prototype.forEach.call(tree.querySelectorAll('button.tt-node[aria-expanded="true"]'), function (b) {
+      if (b === btn || +b.dataset.level < level) return;
+      b.setAttribute('aria-expanded', 'false');
+      b.setAttribute('aria-label', 'Expand ' + (b.dataset.title || ''));
+      var r = document.getElementById(b.getAttribute('aria-controls'));
+      if (r) r.hidden = true;
+    });
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', (open ? 'Collapse ' : 'Expand ') + (btn.dataset.title || ''));
+    row.hidden = !open;
   }
 
-  function wireFlow(flow, view) {
-    var root = flow.el, model = flow.model;
-    var canvas = root.querySelector('.fc-canvas');
-    var svg = root.querySelector('.fc-wires');
-    var panel = root.querySelector('.fc-panel');
-    var layout = root.querySelector('.fc-layout');
-    var cards = Array.prototype.slice.call(root.querySelectorAll('.fc-card'));
+  function wireTree(tree) {
     var reduced = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var selected = -1;
-    var drawn = false;
+    var stage = tree.querySelector('.tt-stage');
+    var treeEl = tree.querySelector('.tt-tree');
+    var svg = tree.querySelector('.tt-lines');
+    var zval = tree.querySelector('.tt-zval');
 
-    function box(el) {
-      var c = canvas.getBoundingClientRect(), r = el.getBoundingClientRect();
-      var l = r.left - c.left, t = r.top - c.top;
-      return { l: l, t: t, r: l + r.width, b: t + r.height, cx: l + r.width / 2, cy: t + r.height / 2 };
+    function narrow() { return global.matchMedia && global.matchMedia('(max-width: 720px)').matches; }
+
+    /* ── lines ────────────────────────────────────────────────────────────
+       From each open node down to a bus above its row, then into every
+       child. Measured with offset* — layout units inside the tree — so the
+       drawing is unaffected by the zoom applied to it. */
+    function geo(el) {
+      var x = 0, y = 0, n = el;
+      while (n && n !== treeEl) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      return { l: x, t: y, w: el.offsetWidth, h: el.offsetHeight, cx: x + el.offsetWidth / 2 };
     }
-
-    function drawWires() {
-      if (!canvas.offsetWidth) return;
-      svg.setAttribute('width', canvas.scrollWidth);
-      svg.setAttribute('height', canvas.scrollHeight);
+    function drawLines() {
+      if (!treeEl.offsetWidth || narrow()) { svg.innerHTML = ''; return; }
+      svg.setAttribute('width', treeEl.offsetWidth);
+      svg.setAttribute('height', treeEl.offsetHeight);
       var out = '';
-      for (var i = 0; i + 1 < cards.length; i++) {
-        var colour = model.flat[i + 1].group.colour;
-        out += '<path class="fc-wire" data-to="' + (i + 1) + '" style="--c:' + colour + '" d="' +
-          wirePath(box(cards[i]), box(cards[i + 1])) + '"/>';
-      }
+      Array.prototype.forEach.call(tree.querySelectorAll('button.tt-node[aria-expanded="true"]'), function (btn) {
+        var row = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!row || row.hidden) return;
+        var p = geo(btn);
+        var rg = geo(row);
+        var colour = row.style.getPropertyValue('--c') || btn.style.getPropertyValue('--c') || 'var(--rt-accent, var(--blue))';
+        var kids = row.classList.contains('tt-leaves')
+          ? [row]
+          : Array.prototype.slice.call(row.querySelectorAll(':scope > .tt-cell > .tt-node'));
+        if (!kids.length) return;
+        var top = rg.t;
+        var busY = p.t + p.h + (top - (p.t + p.h)) / 2;
+        var xs = kids.map(function (k) { return geo(k).cx; });
+        var minX = Math.min.apply(null, xs.concat([p.cx])), maxX = Math.max.apply(null, xs.concat([p.cx]));
+        var d = 'M' + p.cx + ' ' + (p.t + p.h) + ' V' + busY;
+        if (maxX - minX > 1) d += ' M' + minX + ' ' + busY + ' H' + maxX;
+        out += '<path class="tt-line tt-line-on" pathLength="1" style="--c:' + colour + '" d="' + d + '"/>';
+        kids.forEach(function (k, i) {
+          var kt = k === row ? rg.t : geo(k).t;
+          out += '<path class="tt-line tt-drop" pathLength="1" data-row="' + row.id + '" data-i="' + i + '" style="--c:' + colour + '"' +
+            ' d="M' + xs[i] + ' ' + busY + ' V' + kt + '"/>';
+        });
+      });
       svg.innerHTML = out;
-      if (!drawn && !reduced) {
-        drawn = true;
-        svg.classList.add('fc-draw');
-        global.setTimeout(function () { svg.classList.remove('fc-draw'); }, 1600);
+    }
+
+    /* ── fit: the whole tree is always on screen ─────────────────────────
+       CSS zoom (not transform) so the stage's height follows the scaled
+       tree. "Fit" re-fits after every open and close; zooming by hand fixes
+       the scale and lets the stage scroll. */
+    var mode = 'fit', scale = 1;
+    function fit() {
+      if (!stage.offsetWidth) return;
+      if (narrow()) { treeEl.style.zoom = ''; zval.textContent = '100%'; drawLines(); return; }
+      if (mode === 'fit') {
+        treeEl.style.zoom = '';
+        var cs = global.getComputedStyle(stage);
+        var avail = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+        /* the widest visible row, not the tree's scroll width — the line layer
+           is sized from the tree, and measuring it fed back into the fit */
+        var natural = 0;
+        Array.prototype.forEach.call(treeEl.querySelectorAll(':scope > .tt-row:not([hidden])'), function (r) {
+          natural = Math.max(natural, r.offsetWidth);
+        });
+        scale = natural > avail ? Math.max(0.35, Math.floor(avail / natural * 100) / 100) : 1;
       }
-      paintWires();
+      treeEl.style.zoom = scale === 1 ? '' : String(scale);
+      zval.textContent = Math.round(scale * 100) + '%';
+      tree.querySelector('.tt-zfit').setAttribute('aria-pressed', String(mode === 'fit'));
+      stage.classList.toggle('tt-fitted', mode === 'fit');
+      drawLines();
+    }
+    /* only a change of width needs a re-fit; the stage's height changes every
+       time a row opens, and re-fitting on that redrew the lines endlessly */
+    var lastW = -1, fitQueued = false;
+    function refit() {
+      if (stage.clientWidth === lastW || fitQueued) return;
+      fitQueued = true;
+      global.requestAnimationFrame(function () { fitQueued = false; lastW = stage.clientWidth; fit(); });
+    }
+    tree.querySelector('.tt-zoom').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-zoom]');
+      if (!b) return;
+      var z = b.dataset.zoom;
+      if (z === 'fit') mode = 'fit';
+      else { mode = 'manual'; scale = Math.min(1.6, Math.max(0.35, scale + (z === 'in' ? 0.15 : -0.15))); }
+      fit();
+    });
+    if ('ResizeObserver' in global) new ResizeObserver(refit).observe(stage);
+    else global.addEventListener('resize', refit);
+
+    /* ── open / close ──────────────────────────────────────────────────── */
+    function pulse(el) {
+      if (reduced || !el) return;
+      el.classList.remove('tt-pop');
+      void el.offsetWidth;            // restart the animation
+      el.classList.add('tt-pop');
     }
 
-    function paintWires() {
-      Array.prototype.forEach.call(svg.querySelectorAll('.fc-wire'), function (p) {
-        var to = +p.dataset.to;
-        p.classList.toggle('fc-on', selected >= 0 && to <= selected);
-        p.classList.toggle('fc-next', to === selected + 1);
-        p.classList.toggle('fc-passed', cards[to - 1].classList.contains('fc-is-done'));
-      });
-    }
-
-    function subRow(k) {
-      var soon = k.status === 'soon';
-      var topic = flowTopic(k);
-      var done = topic && progress().is(topic);
-      var tags = (soon ? '<span class="fc-tag">soon</span>' : '') +
-        (k.tier === 'branch' ? '<span class="fc-tag">optional</span>' : '');
-      var tick = topic
-        ? '<button type="button" class="fc-tick" data-topic="' + esc(topic) + '" aria-pressed="' + !!done + '"' +
-            ' aria-label="Mark ' + esc(k.t) + ' as done"><i class="ti ti-check" aria-hidden="true"></i></button>'
-        : '<span class="fc-tick fc-tick-off" aria-hidden="true"></span>';
-      var label = soon || !k.href
-        ? '<span class="fc-link fc-link-off">' + esc(k.t) + tags + '</span>'
-        : '<a class="fc-link" href="' + esc(k.href) + '">' + esc(k.t) + tags +
-            '<i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>';
-      return '<li class="fc-subrow' + (done ? ' fc-is-done' : '') + '">' + tick + label + '</li>';
-    }
-
-    function renderPanel() {
-      var it = model.flat[selected];
-      if (!it) { panel.innerHTML = ''; return; }
-      var s = it.step, soon = s.status === 'soon';
-      var topic = flowTopic(s);
-      var done = topic && progress().is(topic);
-      var kidsDone = it.kids.filter(function (k) { var t = flowTopic(k); return t && progress().is(t); }).length;
-
-      panel.style.setProperty('--c', it.group.colour);
-      panel.innerHTML =
-        '<div class="fc-p-head">' +
-          '<div class="fc-p-eyebrow">Phase ' + (it.gi + 1) + ' · ' + esc(it.group.name) + '</div>' +
-          '<div class="fc-p-title"><span class="fc-ico"><i class="ti ' + esc(s.i || 'ti-point') + '" aria-hidden="true"></i></span>' +
-            '<h2>' + esc(s.t) + '</h2></div>' +
-          '<div class="fc-p-chips">' +
-            '<span class="fc-chip">Step ' + (it.i + 1) + ' of ' + model.flat.length + '</span>' +
-            (it.kids.length ? '<span class="fc-chip">' + kidsDone + ' / ' + it.kids.length + ' topics done</span>' : '') +
-            (soon ? '<span class="fc-chip fc-chip-soon">Coming soon</span>' : '') +
-            (done ? '<span class="fc-chip fc-chip-done"><i class="ti ti-check" aria-hidden="true"></i>Completed</span>' : '') +
-          '</div>' +
-        '</div>' +
-        (s.s ? '<p class="fc-p-desc">' + esc(s.s) + '</p>' : '') +
-        (it.kids.length
-          ? '<div class="fc-p-label">Topics in this step</div><ul class="fc-sublist">' + it.kids.map(subRow).join('') + '</ul>'
-          : '') +
-        '<div class="fc-p-actions">' +
-          (soon || !s.href ? '' :
-            '<a class="fc-btn fc-btn-primary" href="' + esc(s.href) + '"><i class="ti ti-book" aria-hidden="true"></i>Open lesson</a>') +
-          (topic
-            ? '<button type="button" class="fc-btn fc-btn-toggle" data-topic="' + esc(topic) + '" aria-pressed="' + !!done + '">' +
-                '<i class="ti ' + (done ? 'ti-circle-check-filled' : 'ti-circle-check') + '" aria-hidden="true"></i>' +
-                (done ? 'Completed' : 'Mark complete') + '</button>'
-            : '') +
-        '</div>' +
-        '<div class="fc-p-nav">' +
-          '<button type="button" class="fc-btn fc-btn-ghost" data-go="-1"' + (it.i === 0 ? ' disabled' : '') + '>' +
-            '<i class="ti ti-arrow-left" aria-hidden="true"></i>Previous</button>' +
-          '<button type="button" class="fc-btn fc-btn-ghost" data-go="1"' + (it.i === model.flat.length - 1 ? ' disabled' : '') + '>' +
-            'Next<i class="ti ti-arrow-right" aria-hidden="true"></i></button>' +
-        '</div>';
-      if (!reduced) {
-        panel.classList.remove('fc-swap');
-        void panel.offsetWidth;   // restart the entrance animation
-        panel.classList.add('fc-swap');
+    tree.addEventListener('click', function (e) {
+      var btn = e.target.closest && e.target.closest('button.tt-node');
+      if (!btn) return;
+      var open = btn.getAttribute('aria-expanded') !== 'true';
+      setOpen(tree, btn, open);
+      pulse(btn);
+      hideTip();
+      fit();
+      if (open) {
+        var row = document.getElementById(btn.getAttribute('aria-controls'));
+        if (row && row.getBoundingClientRect().bottom > global.innerHeight) {
+          row.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
+        }
       }
-    }
-
-    function placePanel() {
-      /* On a phone the panel sits straight under the phase you picked from,
-         rather than at the very end of a long chart. */
-      var narrow = global.matchMedia && global.matchMedia(FLOW_MQ).matches;
-      if (narrow && selected >= 0) {
-        var grp = cards[selected].closest('.fc-group');
-        if (grp && grp.nextSibling !== panel) grp.parentNode.insertBefore(panel, grp.nextSibling);
-      } else if (panel.parentNode !== layout) {
-        layout.appendChild(panel);
-      }
-    }
-
-    function select(i, focus) {
-      if (i < 0 || i >= cards.length) return;
-      selected = i;
-      cards.forEach(function (c, n) {
-        c.classList.toggle('fc-sel', n === i);
-        c.setAttribute('aria-pressed', String(n === i));
-      });
-      placePanel();
-      renderPanel();
-      drawWires();
-      if (focus) cards[i].focus({ preventScroll: true });
-      var narrow = global.matchMedia && global.matchMedia(FLOW_MQ).matches;
-      if (narrow && focus !== 'init') {
-        panel.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
-      }
-    }
-
-    function paintCards() {
-      cards.forEach(function (c, n) {
-        var it = model.flat[n];
-        var done = c.dataset.topic && progress().is(c.dataset.topic);
-        c.classList.toggle('fc-is-done', !!done);
-        var tracked = it.kids.map(flowTopic).filter(Boolean);
-        var got = tracked.filter(function (t) { return progress().is(t); }).length;
-        var pct = done ? 1 : tracked.length ? got / tracked.length : 0;
-        c.querySelector('.fc-meter span').style.transform = 'scaleX(' + pct + ')';
-      });
-    }
-
-    function repaint() {
-      paintCards();
-      if (selected >= 0) renderPanel();
-      paintWires();
-      if (view && view.repaint) view.repaint();
-    }
-
-    canvas.addEventListener('click', function (e) {
-      var card = e.target.closest && e.target.closest('.fc-card');
-      if (card) select(+card.dataset.i);
     });
 
-    /* hovering a card previews the wire that leads into it */
-    canvas.addEventListener('mouseover', function (e) {
-      var card = e.target.closest && e.target.closest('.fc-card');
-      Array.prototype.forEach.call(svg.querySelectorAll('.fc-wire'), function (p) {
-        p.classList.toggle('fc-hover', !!card && +p.dataset.to === +card.dataset.i);
-      });
-    });
-    canvas.addEventListener('mouseleave', function () {
-      Array.prototype.forEach.call(svg.querySelectorAll('.fc-hover'), function (p) { p.classList.remove('fc-hover'); });
+    var reset = tree.querySelector('.tt-reset');
+    if (reset) reset.addEventListener('click', function () {
+      var phase = tree.querySelector('button.tt-d1[aria-expanded="true"]');
+      if (phase) setOpen(tree, phase, false);
+      fit();
     });
 
-    /* arrow keys walk the chart once a card has focus */
-    canvas.addEventListener('keydown', function (e) {
-      var card = e.target.closest && e.target.closest('.fc-card');
-      if (!card) return;
-      var i = +card.dataset.i;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(cards.length - 1, i + 1), true); }
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(0, i - 1), true); }
+    /* ── ripple: every button answers the press where it was pressed ───── */
+    tree.addEventListener('pointerdown', function (e) {
+      if (reduced) return;
+      var el = e.target.closest && e.target.closest('.tt-node, .tt-leaf, .tt-go, .tt-zbtn, .tt-reset');
+      if (!el || el.getAttribute('aria-disabled') === 'true') return;
+      var r = el.getBoundingClientRect();
+      var z = treeEl.contains(el) ? (parseFloat(treeEl.style.zoom) || 1) : 1;
+      var size = Math.max(r.width, r.height) * 2 / z;
+      var dot = document.createElement('span');
+      dot.className = 'tt-ripple';
+      dot.style.width = dot.style.height = size + 'px';
+      dot.style.left = ((e.clientX - r.left) / z - size / 2) + 'px';
+      dot.style.top = ((e.clientY - r.top) / z - size / 2) + 'px';
+      el.appendChild(dot);
+      global.setTimeout(function () { if (dot.parentNode) dot.parentNode.removeChild(dot); }, 650);
     });
 
-    root.addEventListener('click', function (e) {
-      var t = e.target.closest && e.target.closest('.fc-tick[data-topic], .fc-btn-toggle');
-      if (t) { progress().toggle(t.dataset.topic); repaint(); return; }
-      var go = e.target.closest && e.target.closest('[data-go]');
-      if (go && !go.disabled) select(selected + (+go.dataset.go), true);
-    });
+    /* ── hover: light the line into the node, and show its summary ─────── */
+    var tip = document.createElement('div');
+    tip.className = 'tt-tip';
+    tip.id = 'ttTip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    var tipFor = null;
 
-    global.addEventListener('storage', function (e) {
-      if (!e.key || e.key === 'tf_completed_topics') repaint();
-    });
-
-    if ('ResizeObserver' in global) new ResizeObserver(function () { placePanel(); drawWires(); }).observe(canvas);
-    else global.addEventListener('resize', function () { placePanel(); drawWires(); });
-
-    paintCards();
-    /* open on the first step not yet done, so a returning learner lands where
-       they left off */
-    var start = 0;
-    for (var n = 0; n < cards.length; n++) {
-      if (!cards[n].classList.contains('fc-is-done') && !cards[n].classList.contains('fc-soon')) { start = n; break; }
+    function showTip(el) {
+      var text = el.getAttribute('data-tip');
+      if (!text) { hideTip(); return; }
+      tipFor = el;
+      tip.textContent = text;
+      tip.style.setProperty('--c', global.getComputedStyle(el).getPropertyValue('--c'));
+      tip.classList.add('tt-tip-on');
+      el.setAttribute('aria-describedby', 'ttTip');
+      var r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      var left = Math.min(global.innerWidth - t.width - 8, Math.max(8, r.left + r.width / 2 - t.width / 2));
+      var top = r.top - t.height - 10;
+      tip.classList.toggle('tt-tip-below', top < 70);
+      if (top < 70) top = r.bottom + 10;
+      tip.style.left = left + 'px';
+      tip.style.top = top + 'px';
     }
-    select(start, 'init');
+    function hideTip() {
+      tip.classList.remove('tt-tip-on');
+      if (tipFor) tipFor.removeAttribute('aria-describedby');
+      tipFor = null;
+    }
 
-    return { redraw: function () { drawn = false; drawWires(); } };
+    function lightDrop(el) {
+      Array.prototype.forEach.call(svg.querySelectorAll('.tt-hot'), function (p) { p.classList.remove('tt-hot'); });
+      if (!el) return;
+      var cell = el.closest('.tt-cell, .tt-leaves');
+      var row = cell && cell.closest('.tt-row');
+      if (!row || row.classList.contains('tt-r0')) return;
+      var idx = row.classList.contains('tt-leaves') ? 0
+        : Array.prototype.indexOf.call(row.querySelectorAll(':scope > .tt-cell'), cell);
+      var drop = svg.querySelector('.tt-drop[data-row="' + row.id + '"][data-i="' + idx + '"]');
+      if (drop) drop.classList.add('tt-hot');
+    }
+
+    stage.addEventListener('mouseover', function (e) {
+      var el = e.target.closest && e.target.closest('.tt-node, .tt-leaf, .tt-go');
+      lightDrop(el);
+      if (el && el.classList.contains('tt-node')) showTip(el); else hideTip();
+    });
+    stage.addEventListener('mouseleave', function () { lightDrop(null); hideTip(); });
+    stage.addEventListener('focusin', function (e) {
+      var el = e.target.closest && e.target.closest('.tt-node, .tt-leaf, .tt-go');
+      lightDrop(el);
+      if (el && el.classList.contains('tt-node')) showTip(el);
+    });
+    stage.addEventListener('focusout', function () { hideTip(); });
+    global.addEventListener('scroll', hideTip, { passive: true });
+    stage.addEventListener('scroll', hideTip, { passive: true });
+
+    return { fit: fit };
+  }
+
+  function paintTree(tree) {
+    Array.prototype.forEach.call(tree.querySelectorAll('[data-topic]'), function (el) {
+      el.classList.toggle('tt-done', progress().is(el.dataset.topic));
+    });
   }
 
   /* ── view switch ──────────────────────────────────────────────────────
-     Flowchart is the default; the timeline stays one click away, and the
-     choice is remembered across roadmaps. */
+     Tree is the default; the timeline stays one click away, and the choice is
+     remembered across roadmaps. */
   var VIEW_KEY = 'tf_roadmap_view';
 
   function savedView() {
-    try { return global.localStorage.getItem(VIEW_KEY) === 'timeline' ? 'timeline' : 'flow'; }
-    catch (e) { return 'flow'; }
+    try { return global.localStorage.getItem(VIEW_KEY) === 'timeline' ? 'timeline' : 'tree'; }
+    catch (e) { return 'tree'; }
   }
 
   function mount(mountEl, dataEl) {
@@ -872,38 +902,45 @@
     var view = render(mountEl, graph);
     if (!view) return;
 
-    var flow = renderFlow(graph);
-    if (!flow) { wire(view); return; }
+    var tree = renderTree(graph);
+    if (tree) {
+      var bar = document.createElement('div');
+      bar.className = 'tt-bar';
+      bar.innerHTML =
+        '<div class="tt-switch" role="group" aria-label="Roadmap view">' +
+          '<button type="button" data-view="tree"><i class="ti ti-binary-tree" aria-hidden="true"></i>Tree</button>' +
+          '<button type="button" data-view="timeline"><i class="ti ti-timeline" aria-hidden="true"></i>Timeline</button>' +
+        '</div>' +
+        '<button type="button" class="tt-reset"><i class="ti ti-arrows-minimize" aria-hidden="true"></i>Collapse all</button>';
+      tree.querySelector('.tt-tools').appendChild(bar.querySelector('.tt-reset'));
+      mountEl.insertBefore(bar, mountEl.firstChild);
+      mountEl.insertBefore(tree, view.road);
 
-    var bar = document.createElement('div');
-    bar.className = 'fc-bar';
-    bar.innerHTML =
-      '<div class="fc-switch" role="group" aria-label="Roadmap view">' +
-        '<button type="button" data-view="flow"><i class="ti ti-hierarchy-3" aria-hidden="true"></i>Flowchart</button>' +
-        '<button type="button" data-view="timeline"><i class="ti ti-timeline" aria-hidden="true"></i>Timeline</button>' +
-      '</div>';
-    mountEl.insertBefore(bar, mountEl.firstChild);
-    mountEl.insertBefore(flow.el, view.road);
-
-    wire(view);
-    var ctl = wireFlow(flow, view);
-
-    function apply(mode) {
-      mountEl.dataset.view = mode;
-      document.body.classList.toggle('rt-mode-flow', mode === 'flow');
-      Array.prototype.forEach.call(bar.querySelectorAll('[data-view]'), function (b) {
-        b.setAttribute('aria-pressed', String(b.dataset.view === mode));
+      var apply = function (mode) {
+        mountEl.dataset.view = mode;
+        document.body.classList.toggle('rt-mode-tree', mode === 'tree');
+        Array.prototype.forEach.call(bar.querySelectorAll('[data-view]'), function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.view === mode));
+        });
+        if (mode === 'tree') {
+          paintTree(tree);
+          if (ctl) ctl.fit();
+        }
+        global.dispatchEvent(new Event('scroll'));
+      };
+      bar.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-view]');
+        if (!b) return;
+        try { global.localStorage.setItem(VIEW_KEY, b.dataset.view); } catch (err) { /* private mode */ }
+        apply(b.dataset.view);
       });
-      if (mode === 'flow') ctl.redraw();
-      global.dispatchEvent(new Event('scroll'));
+      global.addEventListener('storage', function (e) {
+        if (!e.key || e.key === 'tf_completed_topics') paintTree(tree);
+      });
+      var ctl = wireTree(tree);
+      apply(savedView());
     }
-    bar.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-view]');
-      if (!b) return;
-      try { global.localStorage.setItem(VIEW_KEY, b.dataset.view); } catch (err) { /* private mode */ }
-      apply(b.dataset.view);
-    });
-    apply(savedView());
+    wire(view);
   }
 
   function init() {
@@ -916,5 +953,5 @@
     init();
   }
 
-  global.TFRoadmapTimeline = { render: render, renderFlow: renderFlow, mount: mount };
+  global.TFRoadmapTimeline = { render: render, renderTree: renderTree, mount: mount };
 }(typeof window !== 'undefined' ? window : globalThis));

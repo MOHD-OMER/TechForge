@@ -408,261 +408,279 @@ a.rt-pill-node:focus-visible { outline: 2px solid var(--c); outline-offset: 2px;
   .rt-badge { width: 24px; font-size: 9.5px; }
 }
 
-/* ── flowchart view ──────────────────────────────────────────────────
-   The whole roadmap on one canvas, like an architecture diagram: each phase
-   a dashed, labelled boundary; each step a card with a coloured top edge;
-   wires running step to step. Clicking a card opens its detail panel. Built
-   from the site's own tokens, so it follows both themes. */
-.fc-bar { display: flex; justify-content: center; margin: 0 auto 18px; }
-.fc-switch {
+/* ── tree view ───────────────────────────────────────────────────────
+   The roadmap as a tree you open level by level: the roadmap at the root,
+   then its phases, then each phase's steps, then a step's sub-topics as
+   leaves. It borrows the timeline's language on purpose — the same surfaces,
+   borders, mono uppercase headings and per-phase colours — so the two views
+   read as one design, in both themes. */
+.tt-bar {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; flex-wrap: wrap; margin: 0 auto 18px;
+}
+.tt-switch {
   display: inline-flex; padding: 4px; gap: 4px;
   border: 1px solid var(--border2); border-radius: 999px; background: var(--surface);
 }
-.fc-switch button {
+.tt-switch button, .tt-reset {
   display: inline-flex; align-items: center; gap: 6px;
   font: 600 12.5px/1 var(--font-body); color: var(--text2);
-  background: transparent; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer;
-  transition: color .18s ease, background .18s ease, transform .12s ease;
+  background: transparent; border: 0; border-radius: 999px;
+  padding: 8px 14px; cursor: pointer;
+  transition: color var(--m-base, .18s) var(--m-out, ease), background var(--m-base, .18s) var(--m-out, ease);
 }
-.fc-switch button:hover { color: var(--text); }
-.fc-switch button:active { transform: scale(.96); }
-.fc-switch button[aria-pressed="true"] { background: var(--rt-accent, var(--blue)); color: var(--rt-ink); }
-.fc-switch button:focus-visible { outline: 2px solid var(--rt-accent, var(--blue)); outline-offset: 2px; }
+.tt-switch button:hover, .tt-reset:hover { color: var(--text); }
+.tt-switch button[aria-pressed="true"] { background: var(--rt-accent, var(--blue)); color: var(--rt-ink); }
+.tt-switch button:focus-visible, .tt-reset:focus-visible { outline: 2px solid var(--rt-accent, var(--blue)); outline-offset: 2px; }
+
+/* the tree wants the full width of the page, not the reading column */
+.rt-main:has(.rt-mount[data-view="tree"]) { max-width: 1320px; }
+/* fitted: the whole tree is on screen, so there is nothing to scroll */
+.tt-stage.tt-fitted { overflow-x: hidden; }
 
 /* only one view at a time */
-.rt-mount[data-view="flow"] .rt-road,
-.rt-mount[data-view="timeline"] .fc-view { display: none; }
-body.rt-mode-flow .rt-map, body.rt-mode-flow .rt-pill { display: none; }
+.rt-mount[data-view="tree"] .rt-road,
+.rt-mount[data-view="timeline"] .tt-view { display: none; }
+body.rt-mode-tree .rt-map, body.rt-mode-tree .rt-pill { display: none; }
 
-/* the flowchart wants more room than the reading column */
-.rt-main:has(.rt-mount[data-view="flow"]) { max-width: 1320px; }
-
-.fc-legend {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px;
-  width: fit-content; margin: 0 auto 14px; padding: 7px 14px;
-  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
-  font: 600 10.5px/1 var(--font-mono); letter-spacing: .6px; text-transform: uppercase; color: var(--text2);
+.tt-tools {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px 14px; flex-wrap: wrap; margin: 0 0 12px;
 }
-.fc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
-.fc-leg-title { color: var(--text3); letter-spacing: 1.4px; }
-.fc-leg-hint { color: var(--text3); text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 12px; }
-.fc-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-.fc-dot-done { background: var(--green); }
-.fc-dot-sel { background: var(--rt-accent, var(--blue)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rt-accent, var(--blue)) 25%, transparent); }
-.fc-dot-soon { border: 1.5px dashed var(--text3); }
+.tt-view .tt-reset { border: 1px solid var(--border2); background: var(--surface); padding: 7px 12px; }
+.tt-hint { text-align: center; margin: 0; font-size: 12.5px; color: var(--text2); }
 
-.fc-layout {
-  display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start;
-}
-
-/* the canvas: the page surface with a faint grid, like a diagramming tool */
-.fc-canvas {
-  position: relative; padding: 22px; border-radius: 18px;
+/* The canvas: the page's own surface with a faint dot grid, so it reads as a
+   diagram without becoming a different app inside the page. */
+.tt-stage {
+  --c: var(--rt-accent, var(--blue));
+  --tt-gap: 28px;
+  position: relative; overflow-x: auto; overflow-y: hidden;
+  padding: 36px 20px 44px; border-radius: 16px;
   border: 1px solid var(--border);
   background:
-    linear-gradient(color-mix(in srgb, var(--border) 45%, transparent) 1px, transparent 1px) 0 0 / 100% 28px,
-    linear-gradient(90deg, color-mix(in srgb, var(--border) 45%, transparent) 1px, transparent 1px) 0 0 / 28px 100%,
+    radial-gradient(circle, color-mix(in srgb, var(--text3) 22%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px,
     var(--bg2, var(--surface));
-  display: flex; flex-direction: column; gap: 40px;
+  scrollbar-color: var(--border2) transparent;
 }
-.fc-wires { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 0; }
 
-/* ── phase boundary ─────────────────────────────────────────────────── */
-.fc-group {
+.tt-tree {
+  position: relative; width: max-content; min-width: 100%; margin: 0 auto;
+  display: flex; flex-direction: column; align-items: center; gap: 46px;
+}
+.tt-lines { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 0; }
+/* one row per level: phases, the open phase's steps, the open step's topics */
+.tt-row {
   position: relative; z-index: 1;
-  padding: 30px 16px 16px; border-radius: 14px;
-  border: 1.5px dashed color-mix(in srgb, var(--c) 45%, var(--border2));
-  background: color-mix(in srgb, var(--c) 4%, transparent);
+  display: flex; justify-content: center; align-items: flex-start; flex-wrap: nowrap; gap: 12px;
 }
-.fc-glabel {
-  position: absolute; top: -11px; left: 14px;
-  display: inline-flex; align-items: center; gap: 8px; padding: 3px 10px;
-  border-radius: 999px; background: var(--bg2, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--c) 45%, var(--border2));
-  font: 700 10.5px/1.3 var(--font-mono); letter-spacing: 1.3px; text-transform: uppercase; color: var(--c);
-}
-.fc-gnum { color: var(--text3); }
-.fc-gmeta { color: var(--text3); letter-spacing: .5px; font-weight: 600; }
+.tt-row[hidden] { display: none !important; }
+.tt-row:not([hidden]) { animation: ttIn .28s cubic-bezier(.2, .8, .2, 1) both; }
+.tt-cell { display: flex; align-items: center; gap: 6px; }
 
-.fc-row {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 26px 34px;
-}
-
-/* ── step card ─────────────────────────────────────────────────────── */
-.fc-card {
-  position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  padding: 13px 14px 12px; border-radius: 12px; text-align: left; cursor: pointer;
-  font: inherit; color: var(--text);
+/* ── nodes ─────────────────────────────────────────────────────────── */
+.tt-node {
+  display: inline-flex; align-items: center; gap: 8px;
+  max-width: 176px; padding: 9px 11px; border-radius: 12px;
+  font: 600 13px/1.35 var(--font-body); color: var(--text); text-align: left;
+  text-decoration: none; cursor: pointer;
   background: var(--card, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--c) 28%, var(--border));
-  border-top: 3px solid var(--c);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 6px 16px -10px rgba(0, 0, 0, .35);
-  transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease, border-color .2s ease, background .2s ease;
+  border: 1px solid color-mix(in srgb, var(--c) 32%, var(--border));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  transition: transform var(--m-base, .18s) var(--m-out, ease),
+              border-color var(--m-base, .18s) var(--m-out, ease),
+              background var(--m-base, .18s) var(--m-out, ease);
 }
-.fc-card:hover {
+.tt-node { position: relative; overflow: hidden; isolation: isolate; }
+.tt-node:hover {
   transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--c) 70%, var(--border));
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .1), 0 14px 28px -12px color-mix(in srgb, var(--c) 55%, transparent);
-}
-.fc-card:active { transform: translateY(-1px) scale(.985); }
-.fc-card:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
-.fc-card.fc-sel {
   border-color: var(--c);
-  background: color-mix(in srgb, var(--c) 8%, var(--card, var(--surface)));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 28%, transparent), 0 14px 30px -14px color-mix(in srgb, var(--c) 70%, transparent);
+  box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--c) 75%, transparent),
+              0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent);
 }
-.fc-card.fc-soon { border-style: dashed; border-top-style: solid; }
-
-.fc-top { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.fc-ico {
-  flex: none; width: 26px; height: 26px; border-radius: 8px;
-  display: inline-grid; place-items: center; font-size: 15px;
-  background: color-mix(in srgb, var(--c) 15%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--c) 42%, var(--border));
-  color: var(--c);
-  transition: transform .25s cubic-bezier(.2, .8, .2, 1);
-}
-.fc-card:hover .fc-ico { transform: rotate(-8deg) scale(1.08); }
-.fc-title { font: 700 13px/1.3 var(--font-mono); letter-spacing: .2px; color: var(--text); overflow-wrap: anywhere; }
-.fc-sub {
-  font-size: 12px; line-height: 1.5; color: var(--text2);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.fc-foot { display: flex; align-items: center; gap: 6px; margin-top: auto; }
-.fc-num { font: 700 9.5px/1 var(--font-mono); letter-spacing: 1px; color: var(--text3); margin-right: auto; }
-.fc-badge, .fc-done-badge {
-  display: inline-flex; align-items: center; gap: 3px;
-  font: 700 9.5px/1 var(--font-mono); letter-spacing: .6px; padding: 4px 7px; border-radius: 999px;
-}
-.fc-badge { color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }
-.fc-done-badge { display: none; color: var(--green); background: color-mix(in srgb, var(--green) 13%, transparent); border: 1px solid color-mix(in srgb, var(--green) 40%, transparent); }
-.fc-card.fc-is-done .fc-done-badge { display: inline-flex; }
-.fc-card.fc-is-done .fc-badge { display: none; }
-.fc-card.fc-is-done { border-top-color: var(--green); }
-
-/* how much of the step's topics are ticked off */
-.fc-meter { height: 3px; border-radius: 3px; background: color-mix(in srgb, var(--c) 14%, var(--border)); overflow: hidden; }
-.fc-meter span {
-  display: block; height: 100%; background: var(--green);
-  transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+.tt-node:active { transform: translateY(-1px) scale(.97); }
+.tt-node:hover .tt-ico { transform: rotate(-8deg) scale(1.1); }
+.tt-node:hover .tt-chev { opacity: 1; transform: translateY(2px); }
+.tt-node[aria-expanded="true"]:hover .tt-chev { transform: rotate(180deg) translateY(2px); }
+.tt-node:focus-visible, .tt-go:focus-visible, .tt-leaf:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.tt-node[aria-expanded="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 9%, var(--card, var(--surface)));
 }
 
-/* ── wires ──────────────────────────────────────────────────────────── */
-.fc-wire {
-  fill: none; stroke: color-mix(in srgb, var(--c) 38%, var(--border2)); stroke-width: 2;
-  stroke-linecap: round; stroke-linejoin: round;
-  transition: stroke .25s ease, stroke-width .25s ease, opacity .25s ease;
-}
-.fc-wire.fc-passed { stroke: color-mix(in srgb, var(--green) 70%, var(--border2)); }
-.fc-wire.fc-on { stroke: var(--c); stroke-width: 2.5; }
-.fc-wire.fc-hover { stroke: var(--c); stroke-width: 3; }
-/* the wire leading on from the selected step flows, pointing the way */
-.fc-wire.fc-next { stroke: var(--c); stroke-width: 2.5; stroke-dasharray: 6 7; animation: fcFlow 1s linear infinite; }
-@keyframes fcFlow { to { stroke-dashoffset: -26; } }
-/* first draw: the wires trace themselves in */
-.fc-draw .fc-wire { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: fcTrace 1.2s cubic-bezier(.4, 0, .2, 1) forwards; }
-@keyframes fcTrace { to { stroke-dashoffset: 0; } }
-
-/* ── detail panel ──────────────────────────────────────────────────── */
-.fc-panel {
+/* root: the roadmap itself, filled with its accent like the spine nodes */
+.tt-d0 {
   --c: var(--rt-accent, var(--blue));
-  position: sticky; top: calc(var(--topbar-h, 60px) + 16px);
-  max-height: calc(100vh - var(--topbar-h, 60px) - 32px); overflow-y: auto;
-  padding: 16px; border-radius: 16px;
-  background: var(--card, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--border));
-  border-top: 3px solid var(--c);
-  box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--c) 60%, transparent);
+  padding: 12px 18px; border-radius: 14px; border: 0;
+  font: 800 14px/1.2 var(--font-mono); letter-spacing: 1.2px; text-transform: uppercase;
+  background: var(--c); color: var(--rt-ink);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--c) 28%, transparent);
 }
-.fc-panel:empty { display: none; }
-.fc-swap > * { animation: fcIn .32s cubic-bezier(.2, .8, .2, 1) both; }
-.fc-swap > *:nth-child(2) { animation-delay: .04s; }
-.fc-swap > *:nth-child(3) { animation-delay: .08s; }
-.fc-swap > *:nth-child(4) { animation-delay: .12s; }
-.fc-swap > *:nth-child(5) { animation-delay: .16s; }
-@keyframes fcIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.tt-d0:hover, .tt-d0[aria-expanded="true"] { background: var(--c); }
+/* phases: the timeline's band label, promoted to a node */
+.tt-d1 {
+  font: 700 11px/1.3 var(--font-mono); letter-spacing: 1.1px; text-transform: uppercase;
+  color: var(--c); padding: 9px 11px; max-width: 160px;
+}
+.tt-d2 .tt-label { font-weight: 600; }
 
-.fc-p-eyebrow { font: 700 10px/1.3 var(--font-mono); letter-spacing: 1.4px; text-transform: uppercase; color: var(--c); }
-.fc-p-title { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; }
-.fc-p-title h2 { margin: 0; font: 800 17px/1.25 var(--font-mono); color: var(--text); letter-spacing: -.2px; }
-.fc-p-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.fc-chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  font: 600 10.5px/1 var(--font-mono); letter-spacing: .4px; padding: 5px 8px; border-radius: 999px;
-  color: var(--text2); border: 1px solid var(--border2); background: var(--surface);
+/* the step icon, same chip as on the timeline cards */
+.tt-ico {
+  flex: none; width: 24px; height: 24px; border-radius: 7px;
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+  display: inline-grid; place-items: center; font-size: 14px;
+  background: color-mix(in srgb, var(--c) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c) 45%, var(--border));
+  color: var(--c);
 }
-.fc-chip-done { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
-.fc-chip-soon { border-style: dashed; }
-.fc-p-desc { margin: 12px 0 0; font-size: 13px; line-height: 1.65; color: var(--text2); }
-.fc-p-label { margin: 16px 0 8px; font: 700 10px/1 var(--font-mono); letter-spacing: 1.4px; text-transform: uppercase; color: var(--text3); }
+.tt-d0 .tt-ico { background: color-mix(in srgb, var(--rt-ink) 16%, transparent); border-color: transparent; color: var(--rt-ink); }
+.tt-count {
+  flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; font: 700 10.5px/1 var(--font-mono); letter-spacing: 0;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+.tt-d0 .tt-count { color: var(--rt-ink); background: color-mix(in srgb, var(--rt-ink) 18%, transparent); }
+.tt-chev { flex: none; font-size: 14px; opacity: .75; transition: transform var(--m-base, .18s) var(--m-out, ease); }
+.tt-node[aria-expanded="true"] .tt-chev { transform: rotate(180deg); }
 
-.fc-sublist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.fc-subrow {
-  display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 6px; border-radius: 10px;
-  border: 1px solid var(--border); background: var(--surface2, var(--surface));
-  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+.tt-go {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none;
+  border-radius: 8px; color: var(--text2); text-decoration: none;
+  border: 1px solid var(--border2); background: var(--surface);
+  transition: color var(--m-base, .18s) var(--m-out, ease), border-color var(--m-base, .18s) var(--m-out, ease);
 }
-.fc-subrow:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--border)); transform: translateX(2px); }
-.fc-subrow.fc-is-done { border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
-.fc-tick {
-  flex: none; width: 22px; height: 22px; border-radius: 7px; cursor: pointer;
-  display: inline-grid; place-items: center; font-size: 13px;
-  color: transparent; background: var(--surface); border: 1.5px solid var(--border2);
-  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .12s ease;
+.tt-go { position: relative; overflow: hidden; }
+.tt-go:hover { color: var(--rt-ink); border-color: var(--c); background: var(--c); transform: translate(1px, -1px); }
+.tt-go:active { transform: scale(.92); }
+
+/* ── leaves ─────────────────────────────────────────────────────────
+   A step's sub-topics, wrapped in one tinted panel so a step with fourteen
+   of them stays one tidy block instead of a row running off both edges. The
+   pills are the timeline's subnode pills. */
+.tt-leaves {
+  flex-wrap: wrap; justify-content: center; gap: 7px;
+  max-width: 880px; padding: 12px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--c) 40%, var(--border));
+  background: color-mix(in srgb, var(--c) 5%, var(--surface));
 }
-.fc-tick:hover { border-color: var(--green); color: color-mix(in srgb, var(--green) 55%, transparent); }
-.fc-tick:active { transform: scale(.88); }
-.fc-tick[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--rt-ink); }
-.fc-tick-off { cursor: default; border-style: dashed; }
-.fc-tick:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.fc-link {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 6px;
-  font-size: 12.5px; line-height: 1.4; color: var(--text); text-decoration: none; border-radius: 6px;
+.tt-leaf, .tt-solo {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px; border-radius: var(--r-md, 8px);
+  font: 500 12.5px/1.45 var(--font-body); color: var(--text2); text-decoration: none;
+  background: var(--surface2, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c) 32%, var(--border));
+  transition: color .18s ease, border-color .18s ease, background .18s ease, transform .18s ease, box-shadow .18s ease;
 }
-.fc-link i { margin-left: auto; color: var(--text3); transition: transform .18s ease, color .18s ease; }
-a.fc-link:hover i { color: var(--c); transform: translate(2px, -2px); }
-a.fc-link:focus-visible { outline: 2px solid var(--c); outline-offset: 1px; }
-.fc-link-off { color: var(--text2); }
-.fc-tag {
+.tt-leaf, .tt-solo { position: relative; overflow: hidden; }
+a.tt-leaf:hover, a.tt-solo:hover {
+  color: var(--text); border-color: var(--c); transform: translateY(-2px);
+  background: color-mix(in srgb, var(--c) 10%, var(--surface2, var(--surface)));
+  box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--c) 70%, transparent);
+}
+a.tt-leaf:active, a.tt-solo:active { transform: scale(.96); }
+.tt-arrow { width: 0; opacity: 0; font-size: 12px; color: var(--c); transition: width .18s ease, opacity .18s ease; }
+a.tt-leaf:hover .tt-arrow, a.tt-leaf:focus-visible .tt-arrow { width: 12px; opacity: 1; }
+.tt-solo { font-weight: 600; color: var(--text); padding: 9px 12px; border-radius: 12px; }
+.tt-soon { cursor: default; border-style: dashed; }
+.tt-tag {
   font: 700 9px/1 var(--font-mono); letter-spacing: .8px; text-transform: uppercase;
   padding: 3px 5px; border-radius: 5px; color: var(--text3); border: 1px solid var(--border2);
 }
+.tt-check { display: none; font-size: 13px; color: var(--green); }
+.tt-done .tt-check { display: inline; }
+.tt-leaf.tt-done, .tt-solo.tt-done { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
+.tt-go.tt-done { color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, var(--border)); }
 
-.fc-p-actions, .fc-p-nav { display: flex; gap: 8px; margin-top: 16px; }
-.fc-p-nav { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); justify-content: space-between; }
-.fc-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-  padding: 9px 13px; border-radius: 10px; cursor: pointer; text-decoration: none;
-  font: 700 12px/1 var(--font-mono); letter-spacing: .3px;
-  border: 1px solid var(--border2); background: var(--surface); color: var(--text);
-  transition: transform .14s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease;
+/* ── lines ───────────────────────────────────────────────────────────
+   Drawn by script from each open node down into its row, in the phase
+   colour; hovering a node lights the line that leads into it. */
+.tt-line {
+  fill: none; stroke: color-mix(in srgb, var(--c, var(--rt-accent, var(--blue))) 55%, var(--border2));
+  stroke-width: 2; stroke-linecap: round;
+  transition: stroke .2s ease, stroke-width .2s ease;
 }
-.fc-btn:hover { transform: translateY(-1px); border-color: var(--c); }
-.fc-btn:active { transform: translateY(0) scale(.97); }
-.fc-btn:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
-.fc-btn:disabled { opacity: .45; cursor: default; transform: none; border-color: var(--border2); }
-.fc-btn-primary { flex: 1; background: var(--c); border-color: var(--c); color: var(--rt-ink); }
-.fc-btn-primary:hover { box-shadow: 0 8px 18px -8px var(--c); }
-.fc-btn-toggle { flex: 1; }
-.fc-btn-toggle[aria-pressed="true"] { color: var(--green); border-color: color-mix(in srgb, var(--green) 55%, var(--border)); background: color-mix(in srgb, var(--green) 10%, var(--surface)); }
-.fc-btn-ghost { background: transparent; }
+.tt-drop.tt-hot { stroke: var(--c, var(--rt-accent, var(--blue))); stroke-width: 3; }
+.tt-line-on { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ttDraw .5s cubic-bezier(.4, 0, .2, 1) forwards; }
+.tt-drop { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ttDraw .45s .18s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes ttDraw { to { stroke-dashoffset: 0; } }
 
+/* ── zoom controls ───────────────────────────────────────────────────── */
+.tt-zoom {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  border: 1px solid var(--border2); border-radius: 999px; background: var(--surface);
+}
+.tt-zbtn {
+  position: relative; overflow: hidden;
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; min-width: 28px; padding: 0 8px;
+  border: 0; border-radius: 999px; background: transparent; color: var(--text2); cursor: pointer;
+  font: 700 11px/1 var(--font-mono);
+  transition: color .15s ease, background .15s ease, transform .12s ease;
+}
+.tt-zbtn:hover { color: var(--text); background: color-mix(in srgb, var(--rt-accent, var(--blue)) 14%, transparent); }
+.tt-zbtn:active { transform: scale(.92); }
+.tt-zbtn:focus-visible { outline: 2px solid var(--rt-accent, var(--blue)); outline-offset: 1px; }
+.tt-zfit[aria-pressed="true"] { color: var(--rt-accent, var(--blue)); }
+.tt-view .tt-reset { position: relative; overflow: hidden; }
+.tt-view .tt-reset:hover { border-color: var(--rt-accent, var(--blue)); }
+.tt-view .tt-reset:active { transform: scale(.96); }
+.tt-switch button:active { transform: scale(.96); }
+
+/* ── ripple and pop ──────────────────────────────────────────────────── */
+.tt-ripple {
+  position: absolute; border-radius: 50%; pointer-events: none; z-index: -1;
+  background: color-mix(in srgb, var(--c, var(--rt-accent, var(--blue))) 35%, transparent);
+  transform: scale(0); opacity: .9;
+  animation: ttRipple .6s cubic-bezier(.2, .8, .2, 1) forwards;
+}
+.tt-d0 .tt-ripple { background: color-mix(in srgb, var(--rt-ink) 30%, transparent); }
+@keyframes ttRipple { to { transform: scale(1); opacity: 0; } }
+.tt-pop { animation: ttPop .42s cubic-bezier(.3, 1.6, .5, 1); }
+.tt-pop .tt-count { animation: ttCount .5s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes ttPop { 0% { transform: scale(.94); } 60% { transform: scale(1.05); } 100% { transform: none; } }
+@keyframes ttCount { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: none; } }
+
+/* ── tooltip ─────────────────────────────────────────────────────────── */
+.tt-tip {
+  position: fixed; z-index: 60; max-width: 280px; padding: 8px 11px; border-radius: 10px;
+  font: 500 12px/1.5 var(--font-body); color: var(--text);
+  background: var(--card, var(--surface)); pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--c, var(--blue)) 50%, var(--border));
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .55);
+  opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease;
+}
+.tt-tip.tt-tip-on { opacity: 1; transform: none; }
+.tt-tip.tt-tip-below { transform: translateY(-4px); }
+.tt-tip.tt-tip-below.tt-tip-on { transform: none; }
+
+/* children ease in when their parent opens */
+@keyframes ttIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .fc-card, .fc-ico, .fc-btn, .fc-tick, .fc-subrow, .fc-meter span, .fc-wire, .fc-switch button { transition: none; }
-  .fc-card:hover, .fc-card:active, .fc-btn:hover, .fc-subrow:hover { transform: none; }
-  .fc-card:hover .fc-ico { transform: none; }
-  .fc-wire.fc-next { animation: none; }
-  .fc-swap > * { animation: none; }
+  .tt-row:not([hidden]), .tt-line-on, .tt-drop { animation: none; stroke-dasharray: none; }
+  .tt-node, .tt-leaf, .tt-solo, .tt-go, .tt-chev { transition: none; }
+  .tt-node:hover, .tt-node:active, a.tt-leaf:hover, a.tt-solo:hover, .tt-go:hover { transform: none; }
+  .tt-node:hover .tt-ico, .tt-node:hover .tt-chev { transform: none; }
+  .tt-pop, .tt-pop .tt-count, .tt-ripple { animation: none; }
+  .tt-tip { transition: none; }
 }
 
-/* tablets and phones: the panel drops in under the phase you picked from */
-@media (max-width: 900px) {
-  .fc-layout { grid-template-columns: 1fr; }
-  .fc-panel { position: relative; top: 0; max-height: none; z-index: 2; margin: -22px 0 0; }
-}
-@media (max-width: 560px) {
-  .fc-canvas { padding: 14px 10px; gap: 34px; }
-  .fc-group { padding: 26px 10px 12px; }
-  .fc-row { grid-template-columns: 1fr; gap: 22px; }
-  .fc-leg-hint { display: none; }
+/* phones: the rows wrap and stack, and each row's label carries the
+   structure the lines carry on a wide screen */
+@media (max-width: 720px) {
+  .tt-stage { padding: 18px 12px 20px; overflow-x: hidden; }
+  .tt-tree { width: auto; min-width: 0; gap: 40px; }
+  .tt-lines { display: none; }
+  .tt-row { flex-wrap: wrap; width: 100%; }
+  /* each row names what it holds, standing in for the lines */
+  .tt-row[data-label]::before {
+    content: attr(data-label); flex: 0 0 100%;
+    font: 700 9.5px/1.5 var(--font-mono); letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--c, var(--text3));
+  }
+  .tt-row:not(.tt-r0) {
+    padding: 12px 8px 8px; border-radius: 14px;
+    border: 1px dashed color-mix(in srgb, var(--c, var(--border2)) 40%, var(--border));
+  }
+  .tt-node { max-width: none; }
+  .tt-leaves { max-width: none; }
 }
