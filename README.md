@@ -62,16 +62,16 @@ short quiz at the end of every lesson.
 <tr>
 <td width="33%" valign="top">
 
-### 📈 Progress that stays yours
-Tick topics as you finish them. Progress lives in your browser — no
-account, no sign-up, nothing sent anywhere.
+### 🎓 Made for your level
+Tell it whether you are a fresher, a student, a graduate, a working
+professional or just exploring, and what fits you comes first.
 
 </td>
 <td width="33%" valign="top">
 
-### ⚡ Fast and offline-friendly
-Plain HTML, CSS and JavaScript from a CDN, zero runtime dependencies, and
-a service worker that keeps visited pages available offline.
+### 📈 Progress that stays yours
+Tick topics as you finish them. Progress and your level live in your
+browser — no account, no login, nothing sent anywhere.
 
 </td>
 <td width="33%" valign="top">
@@ -132,6 +132,30 @@ fits your screen.
 | 🕰️ **Timeline too** | Prefer a straight route? Switch to the step-by-step timeline — your choice is remembered |
 
 All motion is dropped for anyone who has set `prefers-reduced-motion`.
+
+---
+
+## 🎓 Your level
+
+On the first visit the home page asks one question — **where are you right
+now?** — and the answer shapes what the site puts in front of you. Nothing is
+hidden: the picks for your level appear in a **For you** row, the same cards
+are badged where they already sit, and everything else stays exactly where it
+was.
+
+| Level | Who it is for | Starts you on |
+|---|---|---|
+| 🌱 **Fresher** | New to coding, or just starting a CS course | The Python roadmap |
+| 🎒 **College student** | In a degree, building the fundamentals | The DSA roadmap |
+| 🎓 **Graduate** | Finished studying, looking for the first job | Interview prep |
+| 💼 **Working professional** | Levelling up or switching roles | The System Design roadmap |
+| 🧭 **Just exploring** | Curious, no fixed goal yet | What each career involves |
+
+The picks show on the home page (tracks), the roadmaps page and the roles
+page. Change your level any time from the 🎓 button in the navbar, or turn the
+picks off without forgetting it. The choice is stored in `localStorage` on your
+device only — **there is no login and no account**, so it works offline and
+never leaves your browser.
 
 ---
 
@@ -211,7 +235,7 @@ Three constraints shape everything:
 | Path | Contents |
 |---|---|
 | `assets/css/` | Design system and per-section styles — 10 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 9 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 10 files |
 | `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 12 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |
@@ -222,7 +246,9 @@ Three constraints shape everything:
 `assets/js/topics-manifest.js` is the single source of truth for what exists:
 the search index, section hubs, progress tracking and the generators all read
 from it. Roadmaps are JSON graphs embedded in each page and drawn by
-`assets/js/roadmap-timeline.js`.
+`assets/js/roadmap-timeline.js`. The level feature is `assets/js/level.js`,
+loaded on every page by `utils.js`; what each level is shown first is the
+`LEVELS` table at the top of that file.
 
 ---
 

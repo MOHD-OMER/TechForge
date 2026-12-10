@@ -5,6 +5,37 @@ All notable changes to TechForge. Full tagged releases live on
 
 ---
 
+## Unreleased — Your level
+
+Work on `edu`, not yet in a tagged release.
+
+- **Level selection.** The first visit to the home page asks where you are
+  right now — Fresher, College student, Graduate, Working professional or Just
+  exploring — in a popup that can be skipped. The 🎓 button in the navbar
+  changes it on any page, and its dot shows a level is set.
+- **Content picked for your level, never hidden.** The home page (tracks), the
+  roadmaps page and the roles page each get a *For you* row made from their
+  own cards, with a button to the best place to start, and the matching cards
+  are badged where they sit. *Turn off* hides the picks without forgetting the
+  level. Every pick is a page that exists today.
+- **No login, fully offline.** The level is kept in `localStorage` on the
+  device, like progress and the theme. `level.js` is loaded by `utils.js`, so
+  no page lists it, and the service worker caches it like any other asset.
+- **Fixed:** the home page still said "7 learning tracks" above the 16 track
+  cards.
+- **Fixed:** the "B+ Trees" label on the DSA page used a fixed light purple
+  that was too faint to read in the light theme (contrast 2.98:1); it now uses
+  the theme's pink, readable in both themes.
+
+Verified: all five levels on the three pages in both themes (picks and badges
+match the level, every link resolves, no duplicate ids, no script errors), the
+first-visit flow (asked once, Escape remembered, keyboard choice), turning the
+picks off and on, the navbar button on a lesson two folders deep, a phone
+layout with no sideways scrolling, and axe-core with no serious or critical
+violations.
+
+---
+
 ## v3.2.0 — Roadmaps as a clickable tree
 
 **2026-12-10** · roadmap renderer, one lesson page and tooling

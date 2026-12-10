@@ -1021,3 +1021,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
   launch.addEventListener('click', open);
 });
+
+/* "Your level" (assets/js/level.js) — loaded from here because this file is
+   on every page, so no page has to list it. It is found next to this script,
+   which keeps it right at any depth. Bump LEVEL_V whenever level.js changes:
+   assets are cached for a year, and this query string is what refreshes it
+   (and bump this file's own ?v= with it, so the new number is seen). */
+(function () {
+  var LEVEL_V = 1;
+  var me = document.currentScript || document.querySelector('script[src*="assets/js/utils.js"]');
+  if (!me || document.querySelector('script[src*="assets/js/level.js"]')) return;
+  var s = document.createElement('script');
+  s.src = me.getAttribute('src').replace(/utils\.js(\?.*)?$/, 'level.js?v=' + LEVEL_V);
+  s.defer = true;
+  document.head.appendChild(s);
+})();
