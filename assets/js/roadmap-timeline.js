@@ -822,7 +822,8 @@
     var tip = document.createElement('div');
     tip.className = 'tt-tip';
     tip.id = 'ttTip';
-    tip.setAttribute('role', 'tooltip');
+    /* the role is given only while the tip has text: an empty tooltip has no
+       accessible name, which axe reports as a serious violation */
     document.body.appendChild(tip);
     var tipFor = null;
 
@@ -831,6 +832,7 @@
       if (!text) { hideTip(); return; }
       tipFor = el;
       tip.textContent = text;
+      tip.setAttribute('role', 'tooltip');
       tip.style.setProperty('--c', global.getComputedStyle(el).getPropertyValue('--c'));
       tip.classList.add('tt-tip-on');
       el.setAttribute('aria-describedby', 'ttTip');
@@ -844,6 +846,7 @@
     }
     function hideTip() {
       tip.classList.remove('tt-tip-on');
+      tip.removeAttribute('role');
       if (tipFor) tipFor.removeAttribute('aria-describedby');
       tipFor = null;
     }
