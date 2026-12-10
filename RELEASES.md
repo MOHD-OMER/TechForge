@@ -26,6 +26,14 @@ All notable changes to TechForge. Full tagged releases live on
   copied in from another page; the dead block is removed.
 - **Removed:** `tools/sync-all-pages.mjs`, which imported a module that was
   never committed and could not run, and its orphaned `tools/topic-content.json`.
+- **README redesigned** — a hero with the home page, a highlights grid, and dark,
+  light and phone screenshots of the roadmap tree.
+- **Real numbers everywhere** — the home page, the About page and the Git lesson
+  had claimed 7 tracks, 165+ pages and 290+ questions; they now show 16, 335 and
+  433, with every track card's count corrected and all five languages listed.
+- **Fixed:** the tree's hover tooltip had no text until shown, which failed the
+  accessibility audit on every roadmap; it now takes its tooltip role only
+  while it shows text.
 
 Verified: every roadmap in both themes (every phase, step and topic opens with
 its connector, nothing overflows, no script errors), axe-core over both views
