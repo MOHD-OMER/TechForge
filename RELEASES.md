@@ -5,53 +5,61 @@ All notable changes to TechForge. Full tagged releases live on
 
 ---
 
-## Unreleased — Your level
+## Unreleased — Your journey
 
 Work on `edu`, not yet in a tagged release.
 
-- **Level selection.** The first visit to the home page asks where you are
-  right now — Fresher, College student, Graduate, Working professional or Just
-  exploring — in a popup that can be skipped. The 🎓 button in the navbar
-  changes it on any page, and its dot shows a level is set.
-- **Content picked for your level, never hidden.** The home page (tracks), the
-  roadmaps page and the roles page each get a *For you* row made from their
-  own cards, with a button to the best place to start, and the matching cards
-  are badged where they sit. *Turn off* hides the picks without forgetting the
-  level. Every pick is a page that exists today.
-- **Roadmap or career, straight after the level.** The popup's second step
-  asks whether you want to *follow a roadmap* or *aim for a career*; the third
-  lists them with the ones suggested for your level first, and opens the one
-  you pick. Each step can be skipped or stepped back from.
-- **Progress ring, top right of the home page.** A donut showing how much of
-  your chosen roadmap or career is done (lessons done, total and percent), with
-  *Continue* and *Change goal*; with no goal it shows progress across the whole
-  site. It reads the same completed-lesson list as the lessons, roadmaps and
-  dashboard. The home page's *For you* start button follows the goal too.
-- **No login, fully offline.** The level and the goal are kept in
-  `localStorage` on the device, like progress and the theme. `level.js` is
-  loaded by `utils.js`, so no page lists it; it loads `goals.js` (12 KB, built
-  by `npm run build:goals`) only when a goal is needed, and the service worker
-  caches both like any other asset. `npm run check:goals` fails CI when a
-  roadmap changes and `goals.js` is not rebuilt.
-- **Fixed:** the home page still said "7 learning tracks" above the 16 track
-  cards.
+- **Two ways in.** The first visit to the home page asks how you want to
+  learn: **Personalize your roadmap** or **Explore as it is**. Exploring leaves
+  the site exactly as it always worked. The 🎓 button in the navbar switches
+  between them any time.
+- **Personalizing in five steps:** your level (Fresher, College student,
+  Graduate, Working professional, Just exploring) → roadmap or career → which
+  one, with your level's suggestions first and each showing its lessons and
+  recommended days → your timeline ("Your chosen career goal is within
+  reach!") with the **recommended timeline** or **your own number of days** →
+  **focus only on it** or explore other fields too. Every step can be skipped
+  or stepped back from, and it ends on your plan.
+- **Your plan, on the dashboard.** The goal's lessons spread evenly over your
+  days, grouped by week (or day), as a checklist that ticks the same progress
+  as the lessons and roadmaps. It shows the day you are on, days left, active
+  days, lessons done, and on track / ahead / behind, marks overdue lessons,
+  says how many days it took when finished, and can restart the clock.
+- **Recommended timelines** for every career and roadmap: two days per lesson,
+  at least two weeks, in whole weeks (Data Analyst 42 days, Backend 182 days).
+- **Focus mode.** Focusing on one goal hides other track cards, other careers
+  and roadmaps on their hubs, and navbar links to other sections; a page
+  outside the focus gets a small bar with *Back to my plan* and *Show
+  everything*. Roadmap and career pages stay reachable.
+- **Explore other careers & roadmaps** — a button at the top right of every
+  page when personalised. Open anything, or add it to your journey: it is
+  tracked under your plan too and opens its sections in focus mode. The main
+  plan never changes.
+- **Progress ring, top right of the home page** — lessons done, the day you are
+  on and whether you are on track, with *Continue* (to your next lesson) and
+  *My plan*; the whole site's progress when no goal is set.
+- **For you picks** for your level on the home, roadmaps and roles pages, badged
+  where the cards sit, when not in focus mode.
+- **No login, no server, no database — fully offline.** Level, goal, timeline,
+  focus, added goals, active days and progress are all in `localStorage`; the
+  dashboard's Export JSON now backs them up too. `level.js` is loaded by
+  `utils.js`; it loads `goals.js` (25 KB, built by `npm run build:goals` from
+  the roadmaps) only when a goal is needed. `npm run check:goals` fails CI when
+  a roadmap changes and `goals.js` is not rebuilt.
+- **Fixed:** the home page said "7 learning tracks" above the 16 track cards.
 - **Fixed:** the home page scrolled sideways by 6px on phones in the light
   theme — the glow behind the hero monitor reached past the screen.
-- **Fixed:** the "B+ Trees" label on the DSA page used a fixed light purple
-  that was too faint to read in the light theme (contrast 2.98:1); it now uses
-  the theme's pink, readable in both themes.
+- **Fixed:** the "B+ Trees" label on the DSA page was too faint in the light
+  theme (2.98:1); it now uses the theme's pink.
 
-Verified: all five levels on the three pages in both themes (picks and badges
-match the level, every link resolves, no duplicate ids, no script errors), the
-first-visit flow (asked once, Escape remembered, keyboard choice), turning the
-picks off and on, the navbar button on a lesson two folders deep, a phone
-layout with no sideways scrolling, and axe-core with no serious or critical
-violations. For the goal step and ring: all three popup steps by keyboard and
-Back, suggestions per level, picking a roadmap and a career (also from a lesson
-two folders deep) opens the right page, the ring's percent matches the
-completed lessons, *Change goal* and *Clear my goal*, a goal that no longer
-exists falls back to the whole site, a change in another tab updates the ring,
-and the phone layout, in both themes.
+Verified: 144 automated checks in both themes — explore-as-is leaves the site
+unchanged; the whole personalise flow by keyboard; recommended and own
+timelines (including rejecting 0 days); the plan's weeks, ticking, on track /
+behind / overdue / finished and restart; focus mode on the home, roadmaps and
+roles pages, the navbar and pages outside it; Explore add and remove; the For
+you picks for all five levels on the three pages; older saved levels; broken
+saved data never breaking a page; phones with no sideways scrolling — plus
+axe-core with no serious or critical violations.
 
 ---
 

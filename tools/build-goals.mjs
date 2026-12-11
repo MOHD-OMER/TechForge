@@ -8,15 +8,20 @@
  * fetching thirty roadmap files — it has to open from file:// and offline.
  *
  * Names, icons and colours come from the same places the hubs use: the
- * roadmap cards on roadmaps/index.html and tools/roles.json. Topic lists come
- * from scripts/roadmap-topics.mjs, the same function the roles hub uses, so the
- * ring and the hub can never disagree.
+ * roadmap cards on roadmaps/index.html and tools/roles.json. Lessons come from
+ * each roadmap's own graph, in the graph's order (that order is the plan's
+ * day-by-day order), mapped to progress keys through the generated site index
+ * — the same mapping scripts/roadmap-topics.mjs gives the roles hub.
+ *
+ * Recommended timeline: two days per lesson (a lesson here is a whole page —
+ * reading it, running its code and trying its questions), at least two weeks,
+ * rounded up to whole weeks. Written into each goal as `d`.
  *
  * Run:   npm run build:goals
  * Check: npm run check:goals   (fails when goals.js is out of date)
  */
 import fs from 'node:fs';
-import { topicsForRoadmap } from '../scripts/roadmap-topics.mjs';
+import path from 'node:path';
 
 const OUT = 'assets/js/goals.js';
 const check = process.argv.includes('--check');
@@ -24,37 +29,70 @@ const check = process.argv.includes('--check');
 const hub = fs.readFileSync('roadmaps/index.html', 'utf8');
 const roles = JSON.parse(fs.readFileSync('tools/roles.json', 'utf8')).roles;
 
-/* one shared list of progress keys; goals carry indexes into it */
-const keys = [];
-const keyIndex = new Map();
-function idx(k) {
-  if (!keyIndex.has(k)) { keyIndex.set(k, keys.length); keys.push(k); }
-  return keyIndex.get(k);
+/* progress key for each page, from the generated site index */
+const siteIndex = (() => {
+  const src = fs.readFileSync('assets/js/site-index.js', 'utf8');
+  const m = src.match(/window\.TF_SITE_INDEX = (\[[\s\S]*?\]);/);
+  if (!m) throw new Error('cannot read TF_SITE_INDEX from assets/js/site-index.js');
+  const byPath = new Map();
+  for (const e of JSON.parse(m[1])) if (e.path && e.topic) byPath.set(e.path.replace(/\\/g, '/'), e.topic);
+  return byPath;
+})();
+
+/* one shared list of lessons [key, title, href]; goals carry indexes into it */
+const lessons = [];
+const lessonIndex = new Map();
+function idx(key, title, href) {
+  if (!lessonIndex.has(key)) { lessonIndex.set(key, lessons.length); lessons.push([key, title, href]); }
+  return lessonIndex.get(key);
 }
+
+/* a roadmap's written lessons, in graph order, each once */
+function lessonsOf(htmlPath) {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const m = html.match(/<script type="application\/json" id="rgGraph">([\s\S]*?)<\/script>/);
+  if (!m) return [];
+  const dir = path.posix.dirname(htmlPath);
+  const seen = new Set(), out = [];
+  for (const n of JSON.parse(m[1]).nodes || []) {
+    if (!n.href || n.status === 'soon') continue;   // a soon node has no page yet
+    const page = path.posix.normalize(path.posix.join(dir, n.href.split('#')[0]));
+    const key = siteIndex.get(page);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(idx(key, n.t, page));
+  }
+  return out;
+}
+
+const days = (n) => Math.max(14, Math.ceil((n * 2) / 7) * 7);
 
 /* subject roadmaps: every card on the hub that is not a career path */
 const roadmaps = [];
 const cardRe = /<a class="rd-card" href="([a-z0-9-]+\.html)" style="--rd-c:([^"]+)">\s*<span class="rd-icon"><i class="ti (ti-[a-z0-9-]+)"[^>]*><\/i><\/span>\s*<span class="rd-body"><span class="rd-name">([^<]+)<\/span>/g;
 for (const m of hub.matchAll(cardRe)) {
-  const [, file, colour, icon, name] = m;
-  const topics = topicsForRoadmap('roadmaps/' + file);
-  if (!topics.length) throw new Error(`roadmaps/${file} covers no written lessons`);
-  roadmaps.push({ id: file.replace('.html', ''), name, icon, colour, href: 'roadmaps/' + file, t: topics.map(idx) });
+  const [, file, colour, icon, raw] = m;
+  // the card text is HTML; the browser escapes again when it draws the name
+  const name = raw.replace(/&(amp|lt|gt|quot|#39);/g, (e, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[k]);
+  const t = lessonsOf('roadmaps/' + file);
+  if (!t.length) throw new Error(`roadmaps/${file} covers no written lessons`);
+  roadmaps.push({ id: file.replace('.html', ''), name, icon, colour, href: 'roadmaps/' + file, d: days(t.length), t });
 }
 if (roadmaps.length < 10) throw new Error(`found only ${roadmaps.length} subject roadmaps on roadmaps/index.html — did the card markup change?`);
 
 /* careers: the roles hub's own list */
 const careers = roles.map((r) => {
   const href = 'roadmaps/paths/' + r.file;
-  const topics = topicsForRoadmap(href);
-  if (!topics.length) throw new Error(`${href} covers no written lessons`);
-  return { id: r.file.replace('.html', ''), name: r.name, icon: r.icon, colour: r.colour, href, t: topics.map(idx) };
+  const t = lessonsOf(href);
+  if (!t.length) throw new Error(`${href} covers no written lessons`);
+  return { id: r.file.replace('.html', ''), name: r.name, icon: r.icon, colour: r.colour, href, d: days(t.length), t };
 });
 
-const data = { keys, roadmaps, roles: careers };
+const data = { lessons, roadmaps, roles: careers };
 const out =
   '/* Generated by tools/build-goals.mjs — do not edit by hand; run npm run build:goals.\n' +
-  '   What each roadmap and career covers, for the home page progress ring. */\n' +
+  '   What each roadmap and career covers, in order, with its recommended days —\n' +
+  '   for the home page progress ring, the plan on the dashboard and focus mode. */\n' +
   'window.TF_GOALS = ' + JSON.stringify(data) + ';\n';
 
 if (check) {
@@ -66,5 +104,5 @@ if (check) {
   console.log(`  ok  ${OUT} matches ${roadmaps.length} roadmaps and ${careers.length} careers`);
 } else {
   fs.writeFileSync(OUT, out);
-  console.log(`  wrote ${OUT}: ${roadmaps.length} roadmaps, ${careers.length} careers, ${keys.length} topics, ${(out.length / 1024).toFixed(1)} KB`);
+  console.log(`  wrote ${OUT}: ${roadmaps.length} roadmaps, ${careers.length} careers, ${lessons.length} lessons, ${(out.length / 1024).toFixed(1)} KB`);
 }

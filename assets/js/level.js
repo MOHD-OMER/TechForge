@@ -1,36 +1,48 @@
 /**
- * TechForge — "Your level".
+ * TechForge — your journey: level, goal, timeline and focus.
  *
- * A student says where they are (fresher, college student, graduate, working
- * professional, or just exploring) and the site puts what fits that level
- * first. Nothing is hidden: matching tracks, roadmaps and careers are picked
- * out in a "For you" row and badged where they already are, and the rest of
- * the site stays exactly as it was.
+ * Personalisation is optional. The first visit to the home page offers two
+ * ways in:
  *
- * No account and no server. The choice lives in localStorage on this device,
- * like progress and the theme, so it works offline and never leaves the
- * browser.
+ *   Personalize your roadmap — say where you are (fresher, college student,
+ *     graduate, working professional, just exploring), pick a career or a
+ *     subject roadmap, choose how many days to give it (or take the
+ *     recommended time), and choose whether to focus on it alone. The site then
+ *     plans it day by day on the dashboard, tracks the days taken, shows a
+ *     progress ring on the home page, and — in focus mode — hides the careers,
+ *     roadmaps and tracks that are not part of the goal.
  *
- * Loaded on every page by utils.js. Asks once, on the first visit to the home
- * page (skippable); the graduation-cap button in the navbar changes it later.
+ *   Explore as it is — the site exactly as it always was.
  *
- * Right after the level, the picker asks what the student is aiming at — one
- * subject roadmap, or a career — and takes them to it. The home page then
- * shows a progress ring for that goal in its top-right corner (or for the
- * whole site when no goal is set). What each goal covers is baked into
- * assets/js/goals.js by tools/build-goals.mjs and loaded only when needed.
+ * Either can be switched to at any time: the graduation-cap button in the
+ * navbar reopens the choice, and when personalised an "Explore" button next to
+ * it opens every other career and roadmap, to look at or add to the journey.
+ *
+ * No account, no server, no database. Everything lives in localStorage on this
+ * device, like progress and the theme, so it all works offline and never
+ * leaves the browser. What each goal covers (its lessons, in order, and its
+ * recommended days) is baked into assets/js/goals.js by tools/build-goals.mjs
+ * and loaded only when needed.
+ *
+ * Loaded on every page by utils.js. assets/js/plan.js draws the plan on the
+ * dashboard from the API this file exports as window.TFLevel.
  */
 (function (global) {
   'use strict';
 
   var KEY = 'tf_level';          // the chosen level id
   var ASKED = 'tf_level_asked';  // set once the first-visit question has been answered or skipped
-  var FOCUS = 'tf_level_focus';  // 'off' turns the highlighting off without forgetting the level
-  var GOAL = 'tf_goal';          // 'roadmap:<id>' or 'role:<id>' — what the student is aiming at
+  var FOCUS = 'tf_level_focus';  // 'off' turns the For-you picks off without forgetting the level
+  var MODE = 'tf_mode';          // 'personal' | 'explore' — unset until chosen
+  var GOAL = 'tf_goal';          // 'roadmap:<id>' or 'role:<id>' — the main goal
+  var PLAN = 'tf_plan';          // {goal, days, start:'YYYY-MM-DD', rec, done?} — the timeline for it
+  var ONLY = 'tf_focus';         // 'only' hides everything outside the journey; anything else shows all
+  var EXTRA = 'tf_extra';        // ['roadmap:<id>', …] — more goals added from Explore
+  var ACTIVE = 'tf_active';      // ['YYYY-MM-DD', …] — days the site was used while a plan runs
   var DONE = 'tf_completed_topics';
   /* goals.js is loaded from here, not from a page, so check:cache cannot see
      its ?v=. Bump GOALS_V whenever npm run build:goals changes it. */
-  var GOALS_V = 1;
+  var GOALS_V = 2;
 
   /* What each level is shown first. Tracks are home-page cards (by folder),
      roadmaps are files under roadmaps/, roles are career ids on the roles hub.
@@ -84,12 +96,28 @@
   function write(k, v) {
     try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
   }
+  function readJSON(k, dflt) {
+    try { var v = JSON.parse(read(k)); return v == null ? dflt : v; } catch (e) { return dflt; }
+  }
   function byId(id) {
     for (var i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === id) return LEVELS[i];
     return null;
   }
-  function current() { return byId(read(KEY)); }
-  function focusOn() { return read(FOCUS) !== 'off'; }
+
+  /* Someone who picked a level before there was a choice of mode was
+     personalising, so that is what they get. */
+  function mode() { return read(MODE) || (read(KEY) ? 'personal' : null); }
+  function personal() { return mode() === 'personal'; }
+
+  /* In "explore as it is" nothing about the level applies. */
+  function current() { return personal() ? byId(read(KEY)) : null; }
+  function picksOn() { return read(FOCUS) !== 'off'; }
+  function focusOnly() { return personal() && read(ONLY) === 'only' && !!read(GOAL); }
+  function extras() {
+    var x = readJSON(EXTRA, []);
+    return Array.isArray(x) ? x.filter(function (k) { return typeof k === 'string' && k !== read(GOAL); }) : [];
+  }
+  function completed() { var d = readJSON(DONE, []); return Array.isArray(d) ? d : []; }
 
   /* The site root, relative to this page — taken from where this script was
      loaded from, so it is right at any depth. */
@@ -99,6 +127,16 @@
     var i = src.indexOf('assets/js/level.js');
     return i > 0 ? src.slice(0, i) : '';
   })();
+  var ROOT_URL = new URL(ROOT || './', global.location.href).href;
+
+  /* a link's path from the site root: '../dsa/index.html' → 'dsa/index.html' */
+  function rel(href) {
+    try {
+      var u = new URL(href, global.location.href);
+      if (u.href.indexOf(ROOT_URL) !== 0) return null;
+      return decodeURIComponent(u.pathname.slice(new URL(ROOT_URL).pathname.length));
+    } catch (e) { return null; }
+  }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -122,24 +160,109 @@
     document.head.appendChild(sc);
   }
 
-  /* the chosen goal, resolved against goals.js: {kind, id, name, icon, colour, href, t} */
-  function goalOf(g) {
-    var v = read(GOAL);
-    if (!v || !g) return null;
-    var parts = v.split(':'), list = parts[0] === 'role' ? g.roles : parts[0] === 'roadmap' ? g.roadmaps : null;
+  /* 'role:backend' → {kind, id, name, icon, colour, href, d, t}, or null */
+  function goalOf(g, key) {
+    if (key === undefined) key = read(GOAL);
+    if (!key || !g) return null;
+    var parts = String(key).split(':');
+    var list = parts[0] === 'role' ? g.roles : parts[0] === 'roadmap' ? g.roadmaps : null;
     if (!list) return null;
     for (var i = 0; i < list.length; i++) {
       if (list[i].id === parts[1]) {
         var o = {}; for (var k in list[i]) o[k] = list[i][k];
-        o.kind = parts[0];
+        o.kind = parts[0]; o.key = key;
         return o;
       }
     }
     return null;
   }
 
-  function completed() {
-    try { return JSON.parse(read(DONE) || '[]'); } catch (e) { return []; }
+  function weeks(days) {
+    if (days < 14) return days + (days === 1 ? ' day' : ' days');
+    if (days < 60) return 'about ' + Math.round(days / 7) + ' weeks';
+    var m = Math.round(days / 30.4 * 2) / 2;
+    return 'about ' + m + (m === 1 ? ' month' : ' months');
+  }
+  function pace(lessons, days) {
+    var perWeek = lessons / (days / 7);
+    if (perWeek >= 7) return 'about ' + Math.round(perWeek / 7 * 10) / 10 + ' lessons a day';
+    return 'about ' + (Math.round(perWeek * 10) / 10) + ' lessons a week';
+  }
+
+  /* ── dates (local, by calendar day) ───────────────────────────────── */
+  function today() { var d = new Date(); return ymd(d); }
+  function ymd(d) {
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function parse(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function daysBetween(a, b) { return Math.round((parse(b) - parse(a)) / 86400000); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return ymd(d); }
+
+  /* ── the plan ─────────────────────────────────────────────────────── */
+  /* The timeline belongs to one goal; picking another goal needs a new one. */
+  function plan() {
+    var p = readJSON(PLAN, null);
+    if (!p || typeof p !== 'object' || p.goal !== read(GOAL) || !(p.days > 0) || !/^\d{4}-\d\d-\d\d$/.test(p.start || '')) return null;
+    return p;
+  }
+  function savePlan(days, rec) {
+    var old = plan();
+    write(PLAN, JSON.stringify({
+      goal: read(GOAL), days: Math.round(days), rec: !!rec,
+      start: old ? old.start : today()      // a new timeline for the same goal keeps the clock running
+    }));
+  }
+  function restartPlan() {
+    var p = plan();
+    if (!p) return;
+    p.start = today(); delete p.done;
+    write(PLAN, JSON.stringify(p));
+    write(ACTIVE, JSON.stringify([today()]));
+  }
+
+  /* Everything the ring and the dashboard say about a goal's progress. Lesson i
+     (of n) is due on day ceil((i + 1) · days / n), so the plan spreads them
+     evenly over the timeline. */
+  function stats(g, goal, p) {
+    var done = completed(), lessons = goal.t.map(function (i) { return g.lessons[i]; });
+    var n = lessons.length, have = 0, next = null, i;
+    for (i = 0; i < n; i++) {
+      if (done.indexOf(lessons[i][0]) >= 0) have++;
+      else if (!next) next = lessons[i];
+    }
+    var s = { n: n, have: have, pct: n ? Math.round(have / n * 100) : 0, next: next, lessons: lessons, plan: p };
+    if (!p) return s;
+    s.days = p.days;
+    s.day = Math.max(1, daysBetween(p.start, today()) + 1);
+    s.end = addDays(p.start, p.days - 1);
+    s.left = p.days - s.day;
+    s.due = function (idx) { return Math.ceil((idx + 1) * p.days / n); };
+    var expected = 0;
+    for (i = 0; i < n; i++) if (s.due(i) < s.day) expected++;   // lessons whose day has passed
+    s.diff = have - expected;
+    var active = readJSON(ACTIVE, []);
+    s.active = Array.isArray(active) ? active.filter(function (d) { return d >= p.start; }).length : 0;
+    if (have === n && n) {
+      if (!p.done) { p.done = today(); write(PLAN, JSON.stringify(p)); }
+      s.finished = daysBetween(p.start, p.done) + 1;
+    }
+    s.status = s.finished ? 'done' : s.left < 0 ? 'late' : s.diff < 0 ? 'behind' : s.diff > 0 ? 'ahead' : 'on';
+    s.statusText = {
+      done: 'Finished in ' + s.finished + (s.finished === 1 ? ' day' : ' days'),
+      late: 'Past your deadline — keep going',
+      behind: 'Behind by ' + (-s.diff) + (s.diff === -1 ? ' lesson' : ' lessons'),
+      ahead: 'Ahead by ' + s.diff + (s.diff === 1 ? ' lesson' : ' lessons'),
+      on: 'On track'
+    }[s.status];
+    return s;
+  }
+
+  /* a day counts as active if any page was opened on it while a plan runs */
+  function markActive() {
+    if (!personal() || !plan()) return;
+    var a = readJSON(ACTIVE, []), t = today();
+    if (!Array.isArray(a)) a = [];
+    if (a.indexOf(t) < 0) { a.push(t); write(ACTIVE, JSON.stringify(a.slice(-800))); }
   }
 
   /* ── styles ───────────────────────────────────────────────────────── */
@@ -224,7 +347,53 @@
       '.lvl-ring-acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:8px}',
 
       '@media (max-width: 560px){.lvl-ring-card{gap:12px;padding:12px}.lvl-ring{width:76px;height:76px}.lvl-ring-pct{font-size:18px}.lvl-opts-sm{grid-template-columns:1fr}.lvl-strip{padding:12px}.lvl-picks{grid-template-columns:1fr 1fr;gap:6px}.lvl-pick{padding:9px 10px;gap:8px}.lvl-pick-m{display:none}.lvl-pick-n{white-space:normal;font-size:12.5px;line-height:1.3}.lvl-strip-acts{margin-left:0}}',
-      '@media (prefers-reduced-motion: reduce){.lvl-dialog[open],.lvl-ring-card{animation:none}.lvl-ring-arc{transition:none}.lvl-opt,.lvl-pick{transition:none}.lvl-opt:hover,.lvl-pick:hover{transform:none}}'
+      '@media (prefers-reduced-motion: reduce){.lvl-dialog[open],.lvl-ring-card{animation:none}.lvl-ring-arc{transition:none}.lvl-opt,.lvl-pick{transition:none}.lvl-opt:hover,.lvl-pick:hover{transform:none}}',
+
+      '.lvl-opt-big{padding:14px 16px}',
+      '.lvl-opt-big .lvl-ico{width:42px;height:42px;font-size:21px;border-radius:12px}',
+      '.lvl-opt-big .lvl-name{font-size:15.5px}',
+      '.lvl-days{--c:var(--blue);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 10px;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card,transparent)}',
+      '.lvl-days[hidden]{display:none}',
+      '.lvl-days label{font-weight:700;font-size:13px}',
+      '.lvl-days input{width:100%;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--border2,var(--border));background:var(--bg,#030508);color:var(--text);font:600 15px var(--font-mono,monospace)}',
+      '.lvl-days input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}',
+      '.lvl-days .lvl-start{border:0;cursor:pointer;font-family:inherit}',
+      '.lvl-pace{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--text2)}',
+      '.lvl-pace.lvl-err{color:var(--red,#f87171)}',
+      'html.light .lvl-pace.lvl-err{color:#b91c1c}',
+
+      '.lvl-xbtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;cursor:pointer;border:1px solid color-mix(in srgb,var(--blue) 45%,var(--border));background:color-mix(in srgb,var(--blue) 10%,transparent);color:var(--text);font:600 12.5px var(--font-body,inherit);white-space:nowrap}',
+      '.lvl-xbtn i{font-size:16px;color:var(--blue)}',
+      '.lvl-xbtn:hover{background:color-mix(in srgb,var(--blue) 18%,transparent)}',
+      '.lvl-xbtn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}',
+      '.lvl-xrows{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}',
+      '.lvl-xrow{--c:var(--blue);display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;border:1px solid var(--border);background:var(--card,transparent)}',
+      '.lvl-xrow[data-in="true"]{border-color:color-mix(in srgb,var(--c) 55%,var(--border))}',
+      '.lvl-xrow .lvl-ico{width:30px;height:30px;font-size:16px;border-radius:8px}',
+      '.lvl-xrow .lvl-txt{flex:1}',
+      '.lvl-xrow .lvl-name{font-size:13px}',
+      '.lvl-xrow .lvl-desc{font-size:11px;font-family:var(--font-mono,monospace)}',
+      '.lvl-xacts{display:flex;align-items:center;gap:4px;flex:none}',
+      '.lvl-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;border:1px solid var(--border2,var(--border));background:transparent;color:var(--text);font:600 12px var(--font-body,inherit);cursor:pointer;text-decoration:none}',
+      '.lvl-chip:hover{border-color:var(--c,var(--blue))}',
+      '.lvl-chip:focus-visible{outline:2px solid var(--c,var(--blue));outline-offset:2px}',
+      '.lvl-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 16%,transparent);border-color:var(--c)}',
+      '.lvl-main-tag{font:700 10px/1.4 var(--font-mono,monospace);letter-spacing:1px;text-transform:uppercase;color:var(--text2);padding:0 6px}',
+      '.lvl-focusrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 14px;padding:10px 12px;border-radius:11px;background:color-mix(in srgb,var(--blue) 7%,transparent);border:1px solid color-mix(in srgb,var(--blue) 30%,var(--border));font-size:13px}',
+      '.lvl-focusrow p{margin:0;flex:1;min-width:200px;color:var(--text2)}',
+
+      '.lvl-bar{--c:var(--blue);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 16px;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--border));background:color-mix(in srgb,var(--c) 6%,var(--surface,transparent));font-size:13px;color:var(--text2)}',
+      '.lvl-bar > i{color:var(--c);font-size:17px}',
+      '.lvl-bar strong{color:var(--text)}',
+      '.lvl-bar-acts{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}',
+      '.lvl-banner{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:900;width:min(680px,calc(100vw - 24px));margin:0;background:var(--surface,#0b0f17);box-shadow:0 14px 40px rgba(0,0,0,.4)}',
+
+      '.lvl-ring-status{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font:700 10.5px/1.5 var(--font-mono,monospace);letter-spacing:.4px;color:var(--text2)}',
+      '.lvl-ring-status::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--st,var(--blue))}',
+      '.lvl-ring-status[data-st="on"],.lvl-ring-status[data-st="ahead"],.lvl-ring-status[data-st="done"]{--st:var(--green)}',
+      '.lvl-ring-status[data-st="behind"],.lvl-ring-status[data-st="late"]{--st:var(--amber)}',
+      '@media (max-width: 640px){.lvl-banner{bottom:10px;padding:8px 10px;gap:2px 8px;font-size:12.5px}.lvl-banner > i{display:none}.lvl-banner .lvl-bar-acts{margin-left:-8px}.lvl-xbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.lvl-xbtn{width:34px;padding:0;justify-content:center}.lvl-days{grid-template-columns:1fr auto}.lvl-days label{grid-column:1/-1}.lvl-xrow{flex-wrap:wrap}.lvl-xacts{margin-left:40px}}',
+      '[data-lvl-hidden]{display:none !important}'
     ].join('\n');
     var st = document.createElement('style');
     st.id = 'tfLevelStyles';
@@ -233,12 +402,14 @@
   }
 
   /* ── the picker ───────────────────────────────────────────────────── */
-  /* One dialog, three steps: level → roadmap or career → which one. Each
-     step can be skipped; the level is saved the moment it is picked, so
-     closing halfway still keeps it. */
+  /* One dialog. "start" offers personalise or explore-as-is; personalising
+     then goes level → roadmap or career → which one → timeline → focus, and
+     ends on the plan. Each step saves as it goes, so closing halfway keeps
+     what was chosen. */
   var dialog = null;
-  var step = 'level';
-  var kind = null;     // 'roadmap' | 'role', while on the last step
+  var step = 'start';
+  var kind = null;     // 'roadmap' | 'role', while choosing which one
+  var STEPS = ['level', 'kind', 'goal', 'time', 'focus'];
 
   var KINDS = [
     { id: 'roadmap', name: 'Follow a roadmap', icon: 'ti-route', colour: 'var(--blue)',
@@ -247,13 +418,17 @@
       blurb: 'Everything one job needs, in order — Backend, Data Analyst, DevOps …' }
   ];
 
-  function option(o, attr, pressed, small) {
-    return '<li><button type="button" class="lvl-opt' + (small ? ' lvl-sm' : '') + '" ' + attr + ' style="--c:' + o.colour + '" aria-pressed="' + !!pressed + '">' +
+  function option(o, attr, pressed, cls) {
+    return '<li><button type="button" class="lvl-opt' + (cls ? ' ' + cls : '') + '" ' + attr + ' style="--c:' + o.colour + '" aria-pressed="' + !!pressed + '">' +
       '<span class="lvl-ico" aria-hidden="true"><i class="ti ' + o.icon + '"></i></span>' +
       '<span class="lvl-txt"><span class="lvl-name">' + esc(o.name) + '</span>' +
         (o.blurb ? '<span class="lvl-desc">' + esc(o.blurb) + '</span>' : '') + '</span>' +
       '<i class="ti ti-circle-check-filled lvl-tick" aria-hidden="true"></i>' +
     '</button></li>';
+  }
+  function linkBtn(act, label, icon) {
+    return '<button type="button" class="lvl-link" data-act="' + act + '">' +
+      (icon ? '<i class="ti ' + icon + '" aria-hidden="true"></i> ' : '') + label + '</button>';
   }
 
   function buildDialog() {
@@ -269,7 +444,7 @@
         '<div class="lvl-body"></div>' +
         '<p class="lvl-sr" aria-live="polite"></p>' +
         '<div class="lvl-foot">' +
-          '<span class="lvl-note"><i class="ti ti-lock" aria-hidden="true"></i>Saved on this device only — no account needed.</span>' +
+          '<span class="lvl-note"><i class="ti ti-lock" aria-hidden="true"></i>Saved on this device only — no account, works offline.</span>' +
           '<span class="lvl-foot-acts"></span>' +
         '</div>' +
       '</div>';
@@ -278,91 +453,171 @@
     dialog.addEventListener('click', function (e) {
       if (e.target === dialog) { dialog.close('skip'); return; }   // click on the backdrop
       var opt = e.target.closest && e.target.closest('.lvl-opt');
-      if (opt && opt.dataset.level) { choose(opt.dataset.level); show('kind'); return; }
-      if (opt && opt.dataset.kind) { kind = opt.dataset.kind; show('goal'); return; }
-      if (opt && opt.dataset.goal) { pickGoal(opt.dataset.goal, true); return; }
+      if (opt) {
+        var d = opt.dataset;
+        if (d.mode === 'explore') { write(MODE, 'explore'); apply(); dialog.close('explore'); }
+        else if (d.mode === 'personal') { write(MODE, 'personal'); apply(); show('level'); }
+        else if (d.level) { choose(d.level); show('kind'); }
+        else if (d.kind) { kind = d.kind; show('goal'); }
+        else if (d.goal) { write(GOAL, d.goal); apply(); show('time'); }
+        else if (d.time === 'rec') { withGoals(function (g) { var o = goalOf(g); if (o) { savePlan(o.d, true); apply(); show('focus'); } }); }
+        else if (d.time === 'own') { ownDays(); }
+        else if (d.focus) { finish(d.focus); }
+        return;
+      }
       var act = e.target.closest && e.target.closest('[data-act]');
       if (!act) return;
       var a = act.dataset.act;
-      if (a === 'clear') { choose(null); dialog.close('cleared'); }
-      else if (a === 'clear-goal') { pickGoal(null, false); }
-      else if (a === 'back') show(step === 'goal' ? 'kind' : 'level');
+      if (a === 'back') show(step === 'level' ? 'start' : STEPS[STEPS.indexOf(step) - 1]);
+      else if (a === 'clear-goal') { write(GOAL, null); write(PLAN, null); apply(); show('kind'); }
       else dialog.close('skip');
     });
+    dialog.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = dialog.querySelector('#lvlDays'), n = parseInt(input && input.value, 10);
+      if (!(n >= 1 && n <= 730)) { paceLine(true); input.focus(); return; }
+      savePlan(n, false); apply(); show('focus');
+    });
+    dialog.addEventListener('input', function (e) { if (e.target.id === 'lvlDays') paceLine(false); });
     dialog.addEventListener('close', function () {
       write(ASKED, '1');
-      var btn = document.getElementById('lvlBtn');
-      if (btn && dialog.dataset.returnFocus === 'btn') btn.focus();
+      var btn = document.getElementById(dialog.dataset.returnFocus || '');
+      if (btn) btn.focus();
     });
   }
 
   /* draw one step and put focus on its first (or current) choice */
   function show(s) {
     step = s;
-    var l = current(), goal = read(GOAL) || '';
-    var n = { level: 1, kind: 2, goal: 3 }[s];
-    var title, sub, body, acts = '';
+    if (s === 'goal' || s === 'time' || s === 'focus') { withGoals(function (g) { draw(s, g); }); return; }
+    draw(s, global.TF_GOALS || null);
+  }
 
-    if (s === 'level') {
+  function draw(s, g) {
+    if (!dialog || step !== s) return;
+    var l = current(), goalKey = read(GOAL) || '', goal = goalOf(g, goalKey), p = plan();
+    var n = STEPS.indexOf(s) + 1;
+    var back = linkBtn('back', 'Back', 'ti-arrow-left'), skip = linkBtn('skip', 'Skip for now');
+    var title, sub, body, acts, eyebrow = n ? 'Step ' + n + ' of ' + STEPS.length : 'Welcome to TechForge';
+
+    if (s === 'start') {
+      title = 'How do you want to learn?';
+      sub = 'Make a plan that fits you, or use the site exactly as it is. You can switch any time from the 🎓 button.';
+      body = '<ul class="lvl-opts">' +
+        option({ name: 'Personalize your roadmap', icon: 'ti-sparkles', colour: 'var(--blue)',
+          blurb: 'Pick your level, a career or roadmap and a timeline — we plan it day by day and track it.' },
+          'data-mode="personal"', mode() === 'personal', 'lvl-opt-big') +
+        option({ name: 'Explore as it is', icon: 'ti-world', colour: 'var(--purple)',
+          blurb: 'Every course, career and roadmap, free to browse. Nothing changes.' },
+          'data-mode="explore"', mode() === 'explore', 'lvl-opt-big') + '</ul>';
+      acts = linkBtn('skip', 'Not now');
+    } else if (s === 'level') {
       title = 'Where are you right now?';
-      sub = 'We will put what fits you first. Nothing is hidden — the whole site stays one click away, and you can change this any time.';
+      sub = 'We will put what fits you first.';
       body = '<ul class="lvl-opts">' + LEVELS.map(function (x) {
         return option(x, 'data-level="' + x.id + '"', l && l.id === x.id);
       }).join('') + '</ul>';
-      if (l) acts += '<button type="button" class="lvl-link" data-act="clear">Clear my level</button>';
-      acts += '<button type="button" class="lvl-link" data-act="skip">Not now</button>';
+      acts = back + skip;
     } else if (s === 'kind') {
       title = 'What do you want to do first?';
-      sub = (l ? l.name + ' — got it. ' : '') + 'Learn one subject, or work towards a job? You can switch any time.';
+      sub = (l ? l.name + ' — got it. ' : '') + 'Learn one subject, or work towards a job?';
       body = '<ul class="lvl-opts">' + KINDS.map(function (k) {
-        return option(k, 'data-kind="' + k.id + '"', goal.indexOf(k.id + ':') === 0);
+        return option(k, 'data-kind="' + k.id + '"', goalKey.indexOf(k.id + ':') === 0);
       }).join('') + '</ul>';
-      acts = '<button type="button" class="lvl-link" data-act="back"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back</button>' +
-        '<button type="button" class="lvl-link" data-act="skip">Skip for now</button>';
-    } else {
+      acts = back + skip;
+    } else if (s === 'goal') {
       var isRole = kind === 'role';
       title = isRole ? 'Which career?' : 'Which roadmap?';
-      sub = isRole ? 'We will open its roadmap and track your progress towards it on the home page.'
-                   : 'We will open it and track your progress through it on the home page.';
-      body = '<div class="lvl-goals"><p class="lvl-loading">Loading…</p></div>';
-      acts = '<button type="button" class="lvl-link" data-act="back"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back</button>' +
-        (goal ? '<button type="button" class="lvl-link" data-act="clear-goal">Clear my goal</button>' : '') +
-        '<button type="button" class="lvl-link" data-act="skip">Skip for now</button>';
+      sub = 'Each shows its lessons and the recommended time to finish.';
+      body = '<div class="lvl-goals">' + goalList(g, isRole ? 'role' : 'roadmap', l, goalKey) + '</div>';
+      acts = back + (goalKey ? linkBtn('clear-goal', 'Clear my goal') : '') + skip;
+    } else if (s === 'time') {
+      if (!goal) { show('kind'); return; }
+      var word = goal.kind === 'role' ? 'career goal' : 'roadmap';
+      title = 'Your chosen ' + word + ' is within reach!';
+      sub = 'How many days would you like to dedicate to ' + goal.name + '? We’ll create a personalized roadmap to help you reach your goal within your desired timeline.';
+      body = '<ul class="lvl-opts">' +
+        option({ name: 'Recommended timeline', icon: 'ti-calendar-star', colour: 'var(--green)',
+          blurb: goal.d + ' days (' + weeks(goal.d) + ') for ' + goal.t.length + ' lessons — ' + pace(goal.t.length, goal.d) + '.' },
+          'data-time="rec"', p && p.rec, 'lvl-opt-big') +
+        option({ name: 'Set my own timeline', icon: 'ti-calendar-cog', colour: 'var(--amber)',
+          blurb: 'Choose the number of days yourself.' },
+          'data-time="own"', p && !p.rec, 'lvl-opt-big') + '</ul>' +
+        '<form class="lvl-days" hidden novalidate>' +
+          '<label for="lvlDays">Days</label>' +
+          '<input id="lvlDays" type="number" inputmode="numeric" min="1" max="730" step="1" value="' + (p && !p.rec ? p.days : goal.d) + '" aria-describedby="lvlPace"/>' +
+          '<button type="submit" class="lvl-start">Use this <i class="ti ti-arrow-right" aria-hidden="true"></i></button>' +
+          '<p class="lvl-pace" id="lvlPace" aria-live="polite"></p>' +
+        '</form>';
+      acts = back + skip;
+    } else {
+      if (!goal) { show('kind'); return; }
+      title = 'Focus only on ' + goal.name + '?';
+      sub = 'Choose how much of TechForge you want to see while you work on it.';
+      body = '<ul class="lvl-opts">' +
+        option({ name: 'Yes — only ' + goal.name, icon: 'ti-focus-2', colour: 'var(--blue)',
+          blurb: 'Hide other careers, roadmaps and tracks so nothing distracts you. Bring them back any time from Explore.' },
+          'data-focus="only"', read(ONLY) === 'only', 'lvl-opt-big') +
+        option({ name: 'No — explore other fields too', icon: 'ti-world', colour: 'var(--purple)',
+          blurb: 'Keep the whole site, with your goal and picks first.' },
+          'data-focus="all"', read(ONLY) === 'all', 'lvl-opt-big') + '</ul>';
+      acts = back + skip;
     }
 
-    dialog.querySelector('#lvlStep').textContent = 'Step ' + n + ' of 3';
+    dialog.querySelector('#lvlStep').textContent = eyebrow;
     dialog.querySelector('#lvlTitle').textContent = title;
     dialog.querySelector('#lvlSub').textContent = sub;
     dialog.querySelector('.lvl-body').innerHTML = body;
     dialog.querySelector('.lvl-foot-acts').innerHTML = acts;
-    dialog.querySelector('.lvl-sr').textContent = 'Step ' + n + ' of 3. ' + title;
-    if (s === 'goal') withGoals(fillGoals); else focusFirst();
+    dialog.querySelector('.lvl-sr').textContent = eyebrow + '. ' + title;
+    if (s === 'time' && p && !p.rec) ownDays(true);
+    else focusFirst();
   }
 
-  /* the last step: this level's suggestions first, then everything else */
-  function fillGoals(g) {
-    if (!dialog || step !== 'goal') return;
-    var l = current(), goal = read(GOAL) || '';
-    var isRole = kind === 'role';
-    var list = isRole ? g.roles : g.roadmaps;
-    var want = !l ? [] : isRole ? l.roles
+  /* the career or roadmap list: this level's suggestions first, then the rest */
+  function goalList(g, k, l, goalKey) {
+    var list = k === 'role' ? g.roles : g.roadmaps;
+    var want = !l ? [] : k === 'role' ? l.roles
       : l.roadmaps.filter(function (r) { return r.indexOf('paths/') !== 0; }).map(function (r) { return r.replace('.html', ''); });
     var first = [], rest = [];
     list.forEach(function (x) { (want.indexOf(x.id) >= 0 ? first : rest).push(x); });
     first.sort(function (a, b) { return want.indexOf(a.id) - want.indexOf(b.id); });
-
     function group(label, items) {
       if (!items.length) return '';
       return '<p class="lvl-group">' + esc(label) + '</p><ul class="lvl-opts lvl-opts-sm">' + items.map(function (x) {
-        var key = kind + ':' + x.id;
-        return option({ name: x.name, icon: x.icon, colour: x.colour, blurb: x.t.length + ' lessons' },
-          'data-goal="' + key + '"', goal === key, true);
+        var key = k + ':' + x.id;
+        return option({ name: x.name, icon: x.icon, colour: x.colour, blurb: x.t.length + ' lessons · ' + x.d + ' days (' + weeks(x.d).replace('about ', '~') + ')' },
+          'data-goal="' + key + '"', goalKey === key, 'lvl-sm');
       }).join('') + '</ul>';
     }
-    dialog.querySelector('.lvl-goals').innerHTML =
-      group(l ? 'Suggested for ' + l.name : '', first) +
+    var isRole = k === 'role';
+    return group(l ? 'Suggested for ' + l.name : '', first) +
       group(first.length ? (isRole ? 'All other careers' : 'All other roadmaps') : (isRole ? 'All careers' : 'All roadmaps'), rest);
-    focusFirst();
+  }
+
+  /* "Set my own timeline": show the days field */
+  function ownDays(keepFocus) {
+    var f = dialog.querySelector('.lvl-days');
+    if (!f) return;
+    f.hidden = false;
+    var own = dialog.querySelector('[data-time="own"]'), rec = dialog.querySelector('[data-time="rec"]');
+    if (own) own.setAttribute('aria-pressed', 'true');
+    if (rec) rec.setAttribute('aria-pressed', 'false');
+    paceLine(false);
+    var input = f.querySelector('input');
+    if (input) { input.focus(); if (!keepFocus) input.select(); }
+  }
+  function paceLine(showError) {
+    var input = dialog.querySelector('#lvlDays'), out = dialog.querySelector('#lvlPace');
+    if (!input || !out) return;
+    var n = parseInt(input.value, 10), goal = goalOf(global.TF_GOALS);
+    var ok = n >= 1 && n <= 730;
+    out.classList.toggle('lvl-err', !ok && showError);
+    input.setAttribute('aria-invalid', String(!ok && showError));
+    if (!ok) { out.textContent = showError ? 'Enter a number of days from 1 to 730.' : 'Between 1 and 730 days.'; return; }
+    var t = n + (n === 1 ? ' day' : ' days') + ' — ' + weeks(n) + ', ' + (goal ? pace(goal.t.length, n) : '') + '.';
+    if (goal && n < goal.d / 2) t += ' That is a fast pace — the recommended time is ' + goal.d + ' days.';
+    out.textContent = t;
   }
 
   function focusFirst() {
@@ -370,53 +625,145 @@
     if (f) f.focus();
   }
 
-  /* Save the goal. From the picker it then goes straight to it — the
-     student asked to start, so start. */
-  function pickGoal(key, go) {
-    write(GOAL, key);
+  /* last step: save the focus choice and open the plan */
+  function finish(focus) {
+    write(ONLY, focus);
     apply();
-    if (!key) { show('kind'); return; }
-    withGoals(function (g) {
-      var o = goalOf(g);
-      if (dialog && dialog.open) dialog.close('chosen');
-      if (go && o) global.location.href = ROOT + o.href;
-    });
+    dialog.close('done');
+    var here = rel(global.location.href) || '';
+    if (here === 'dashboard.html') { var sec = document.getElementById('plan'); if (sec) sec.scrollIntoView(); return; }
+    global.location.href = ROOT + 'dashboard.html#plan';
   }
 
-  function open(fromButton, at) {
+  function open(returnTo, at) {
     if (!dialog) buildDialog();
     if (typeof dialog.showModal !== 'function') return;   // very old browsers: the site works without it
-    dialog.dataset.returnFocus = fromButton ? 'btn' : '';
-    kind = at === 'goal' ? ((read(GOAL) || '').split(':')[0] || 'roadmap') : null;
+    dialog.dataset.returnFocus = returnTo || '';
+    if (at === 'goal') kind = ((read(GOAL) || '').split(':')[0]) || 'role';
     if (!dialog.open) dialog.showModal();
-    show(at || 'level');
+    show(at || 'start');
   }
 
   function choose(id) {
     write(KEY, id);
-    write(FOCUS, null);       // picking a level turns the highlighting back on
+    write(FOCUS, null);       // picking a level turns the picks back on
     apply();
   }
 
-  /* ── the navbar button ────────────────────────────────────────────── */
-  function navButton() {
+  /* ── Explore: every other career and roadmap ───────────────────────── */
+  var xdialog = null;
+
+  function openExplore(returnTo) {
+    if (!xdialog) {
+      xdialog = document.createElement('dialog');
+      xdialog.className = 'lvl-dialog';
+      xdialog.setAttribute('aria-labelledby', 'lvlXTitle');
+      xdialog.innerHTML = '<div class="lvl-in"></div>';
+      document.body.appendChild(xdialog);
+      xdialog.addEventListener('click', function (e) {
+        if (e.target === xdialog) { xdialog.close(); return; }
+        var b = e.target.closest && e.target.closest('[data-x]');
+        if (!b) return;
+        var x = b.dataset.x;
+        if (x === 'close') { xdialog.close(); return; }
+        if (x === 'focus') { write(ONLY, focusOnly() ? 'all' : 'only'); apply(); drawExplore('[data-x="focus"]'); return; }
+        if (x === 'add') {
+          var list = extras(), k = b.dataset.key, i = list.indexOf(k);
+          if (i >= 0) list.splice(i, 1); else list.push(k);
+          write(EXTRA, JSON.stringify(list));
+          apply();
+          drawExplore('[data-x="add"][data-key="' + k + '"]');
+        }
+      });
+      xdialog.addEventListener('close', function () {
+        var btn = document.getElementById(xdialog.dataset.returnFocus || '');
+        if (btn) btn.focus();
+      });
+    }
+    if (typeof xdialog.showModal !== 'function') return;
+    xdialog.dataset.returnFocus = returnTo || '';
+    withGoals(function () {
+      if (!xdialog.open) xdialog.showModal();
+      drawExplore();
+    });
+  }
+
+  function drawExplore(refocus) {
+    var g = global.TF_GOALS, main = goalOf(g), ex = extras();
+    function rows(list, k) {
+      return '<ul class="lvl-xrows">' + list.map(function (x) {
+        var key = k + ':' + x.id, isMain = main && main.key === key, added = ex.indexOf(key) >= 0;
+        return '<li class="lvl-xrow" style="--c:' + x.colour + '" data-in="' + (isMain || added) + '">' +
+          '<span class="lvl-ico" aria-hidden="true"><i class="ti ' + x.icon + '"></i></span>' +
+          '<span class="lvl-txt"><span class="lvl-name">' + esc(x.name) + '</span>' +
+            '<span class="lvl-desc">' + x.t.length + ' lessons · recommended ' + x.d + ' days</span></span>' +
+          '<span class="lvl-xacts">' +
+            '<a class="lvl-chip" href="' + esc(ROOT + x.href) + '" aria-label="Open ' + esc(x.name) + '">Open</a>' +
+            (isMain ? '<span class="lvl-main-tag">Your goal</span>'
+              : '<button type="button" class="lvl-chip" data-x="add" data-key="' + key + '" aria-pressed="' + added + '" aria-label="' +
+                  (added ? 'Remove ' : 'Add ') + esc(x.name) + (added ? ' from' : ' to') + ' my journey">' +
+                  '<i class="ti ' + (added ? 'ti-check' : 'ti-plus') + '" aria-hidden="true"></i>' + (added ? 'Added' : 'Add') + '</button>') +
+          '</span></li>';
+      }).join('') + '</ul>';
+    }
+    var only = focusOnly();
+    xdialog.querySelector('.lvl-in').innerHTML =
+      '<p class="lvl-eyebrow">Explore</p>' +
+      '<h2 class="lvl-title" id="lvlXTitle">Explore other careers &amp; roadmaps</h2>' +
+      '<p class="lvl-sub">' + (main ? 'Your plan for ' + esc(main.name) + ' stays exactly as it is. ' : '') +
+        'Open anything to look around, or add it to your journey to track it on your dashboard too.</p>' +
+      (main ? '<div class="lvl-focusrow"><p>' + (only
+          ? 'Focus is on: you see only ' + esc(main.name) + (ex.length ? ' and what you added' : '') + '.'
+          : 'You are seeing the whole site.') + '</p>' +
+        '<button type="button" class="lvl-chip" data-x="focus" aria-pressed="' + only + '">' +
+          (only ? 'Show everything' : 'Focus on my journey') + '</button></div>' : '') +
+      '<div class="lvl-goals">' +
+        '<p class="lvl-group">Careers</p>' + rows(g.roles, 'role') +
+        '<p class="lvl-group">Roadmaps</p>' + rows(g.roadmaps, 'roadmap') +
+      '</div>' +
+      '<div class="lvl-foot"><span class="lvl-note"><i class="ti ti-lock" aria-hidden="true"></i>Saved on this device only.</span>' +
+        '<span class="lvl-foot-acts"><a class="lvl-link" href="' + esc(ROOT + 'dashboard.html#plan') + '">My plan</a>' +
+        '<button type="button" class="lvl-link" data-x="close">Close</button></span></div>';
+    var f = (refocus && xdialog.querySelector(refocus)) || xdialog.querySelector('.lvl-xrow .lvl-chip');
+    if (f) f.focus();
+  }
+
+  /* ── the navbar buttons ───────────────────────────────────────────── */
+  function navButtons() {
     var bar = document.querySelector('.topbar-actions');
-    if (!bar || document.getElementById('lvlBtn')) return;
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.id = 'lvlBtn';
-    b.className = 'theme-toggle lvl-btn';
-    b.innerHTML = '<i class="ti ti-school" aria-hidden="true"></i>';
-    b.addEventListener('click', function () { open(true); });
-    bar.insertBefore(b, bar.firstChild);
+    if (!bar) return;
+    if (!document.getElementById('lvlBtn')) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'lvlBtn';
+      b.className = 'theme-toggle lvl-btn';
+      b.innerHTML = '<i class="ti ti-school" aria-hidden="true"></i>';
+      b.addEventListener('click', function () { open('lvlBtn'); });
+      bar.insertBefore(b, bar.firstChild);
+    }
+    var x = document.getElementById('lvlXBtn');
+    if (personal() && !x) {
+      x = document.createElement('button');
+      x.type = 'button';
+      x.id = 'lvlXBtn';
+      x.className = 'lvl-xbtn';
+      x.setAttribute('aria-label', 'Explore other careers and roadmaps');
+      x.title = 'Explore other careers and roadmaps';
+      x.innerHTML = '<i class="ti ti-compass" aria-hidden="true"></i><span>Explore</span>';
+      x.addEventListener('click', function () { openExplore('lvlXBtn'); });
+      bar.insertBefore(x, bar.firstChild);
+    } else if (!personal() && x) {
+      x.parentNode.removeChild(x);
+    }
     paintButton();
   }
   function paintButton() {
     var b = document.getElementById('lvlBtn');
     if (!b) return;
-    var l = current();
-    b.setAttribute('aria-label', l ? 'Your level: ' + l.name + '. Change level' : 'Choose your level');
-    b.title = l ? 'Your level: ' + l.name : 'Choose your level';
+    var l = current(), lab = !personal() ? 'Personalize TechForge'
+      : 'Your journey' + (l ? ': ' + l.name : '') + '. Change it';
+    b.setAttribute('aria-label', lab);
+    b.title = lab;
     b.dataset.set = String(!!l);
     b.style.setProperty('--lvl-c', l ? l.colour : '');
   }
@@ -484,88 +831,10 @@
     Array.prototype.forEach.call(document.querySelectorAll('.lvl-badged'), function (c) {
       c.classList.remove('lvl-badged');
     });
-  }
-
-  /* ── the progress ring (home page, top right) ─────────────────────── */
-  /* For the chosen goal when there is one, otherwise for every lesson on the
-     site. Reads the same tf_completed_topics the lessons and roadmaps write. */
-  var R = 42, CIRC = 2 * Math.PI * R;
-
-  function ringHost() { return document.querySelector('.topics-section .bento-grid') && document.querySelector('.hero-right'); }
-
-  function ring() {
-    var host = ringHost();
-    if (!host) return;
-    if (read(GOAL)) withGoals(function (g) { drawRing(host, goalOf(g)); });
-    else drawRing(host, null);
-  }
-
-  function drawRing(host, goal) {
-    var old = document.getElementById('lvlRing');
-    if (old) old.parentNode.removeChild(old);
-
-    var done = completed(), total, have = 0, i;
-    if (goal) {
-      var keys = global.TF_GOALS.keys;
-      total = goal.t.length;
-      for (i = 0; i < goal.t.length; i++) if (done.indexOf(keys[goal.t[i]]) >= 0) have++;
-    } else {
-      var all = {}, idx = global.TF_SITE_INDEX || [];
-      for (i = 0; i < idx.length; i++) if (idx[i].topic) all[idx[i].topic] = 1;
-      total = Object.keys(all).length;
-      for (i = 0; i < done.length; i++) if (all[done[i]]) { have++; all[done[i]] = 0; }
-    }
-    if (!total) return;
-    var pct = Math.round(have / total * 100);
-    var l = current();
-    var colour = goal ? goal.colour : (l ? l.colour : 'var(--blue)');
-    var name = goal ? goal.name : 'All of TechForge';
-    var what = goal ? (goal.kind === 'role' ? 'Career goal' : 'Roadmap goal') : 'Your progress';
-
-    var el = document.createElement('section');
-    el.className = 'lvl-ring-card';
-    el.id = 'lvlRing';
-    el.dataset.lvl = '';
-    el.style.setProperty('--c', colour);
-    el.setAttribute('aria-labelledby', 'lvlRingName');
-    el.innerHTML =
-      '<div class="lvl-ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"' +
-        ' aria-labelledby="lvlRingName" aria-valuetext="' + have + ' of ' + total + ' lessons done, ' + pct + '%">' +
-        '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
-          '<circle class="lvl-ring-track" cx="50" cy="50" r="' + R + '"/>' +
-          '<circle class="lvl-ring-arc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + CIRC.toFixed(2) + '"' +
-            ' stroke-dashoffset="' + CIRC.toFixed(2) + '"' + (have ? '' : ' visibility="hidden"') + '/>' +
-        '</svg>' +
-        '<span class="lvl-ring-pct" aria-hidden="true">' + pct + '<small>%</small></span>' +
-      '</div>' +
-      '<div class="lvl-ring-txt">' +
-        '<p class="lvl-eyebrow">' + esc(what) + '</p>' +
-        '<h2 class="lvl-ring-name" id="lvlRingName">' + esc(name) + '</h2>' +
-        '<p class="lvl-ring-meta"><strong>' + have + '</strong> of ' + total + ' lessons done</p>' +
-        '<div class="lvl-ring-acts">' +
-          (goal ? '<a class="lvl-start" href="' + esc(ROOT + goal.href) + '">' + (have ? 'Continue' : 'Start') +
-                    ' <i class="ti ti-arrow-right" aria-hidden="true"></i></a>'
-                : '<a class="lvl-start" href="' + esc(ROOT + 'dashboard.html') + '">My progress' +
-                    ' <i class="ti ti-arrow-right" aria-hidden="true"></i></a>') +
-          '<button type="button" class="lvl-link" data-lvl-act="goal">' + (goal ? 'Change goal' : 'Set a goal') + '</button>' +
-        '</div>' +
-      '</div>';
-    host.insertBefore(el, host.firstChild);
-
-    /* fill the arc on the next frame so it sweeps in */
-    var arc = el.querySelector('.lvl-ring-arc');
-    var to = (CIRC * (1 - have / total)).toFixed(2);
-    (global.requestAnimationFrame || setTimeout)(function () {
-      (global.requestAnimationFrame || setTimeout)(function () { arc.setAttribute('stroke-dashoffset', to); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lvl-hidden]'), function (n) {
+      n.hidden = false;
+      n.removeAttribute('data-lvl-hidden');
     });
-
-    /* the home strip's start button follows the goal too */
-    var start = goal && document.querySelector('#lvlStriptracks') &&
-      document.querySelector('#lvlStriptracks').parentNode.querySelector('.lvl-start');
-    if (start) {
-      start.setAttribute('href', ROOT + goal.href);
-      start.innerHTML = esc((have ? 'Continue: ' : 'Start: ') + goal.name) + ' <i class="ti ti-arrow-right" aria-hidden="true"></i>';
-    }
   }
 
   /* Each page that lists content says where its cards are and how to read
@@ -608,19 +877,209 @@
     return n ? n.textContent.replace(/\s+/g, ' ').trim() : '';
   }
 
+  /* ── focus mode ───────────────────────────────────────────────────── */
+  /* With focus on, only the journey shows: the main goal and anything added
+     from Explore. Track cards, roadmap and career cards, and navbar links for
+     sections outside it are hidden; a page outside it gets a bar saying so,
+     with a way back. Hub, roadmap and role pages are always reachable. */
+  var ALWAYS = { roadmaps: 1, roles: 1 };
+
+  function journey(g) {
+    var keys = [read(GOAL)].concat(extras()), goals = [];
+    keys.forEach(function (k) { var o = goalOf(g, k); if (o) goals.push(o); });
+    var tracks = {}, lessons = {}, roadmaps = {}, roles = {};
+    goals.forEach(function (o) {
+      o.t.forEach(function (i) { var L = g.lessons[i]; lessons[L[2]] = 1; tracks[L[2].split('/')[0]] = 1; });
+      if (o.kind === 'role') roles[o.id] = 1;
+      roadmaps[o.href.replace(/^roadmaps\//, '')] = 1;
+    });
+    return { goals: goals, tracks: tracks, lessons: lessons, roadmaps: roadmaps, roles: roles };
+  }
+
+  function hide(el) { el.hidden = true; el.setAttribute('data-lvl-hidden', ''); }
+
+  /* the section a link or page belongs to: 'dsa/arrays.html' → 'dsa'; root pages → '' */
+  function sectionOf(path) {
+    if (!path) return '';
+    var i = path.indexOf('/');
+    return i > 0 ? path.slice(0, i) : '';
+  }
+  function outside(path, J) {
+    var sec = sectionOf(path);
+    return !!sec && !ALWAYS[sec] && !J.tracks[sec] && !J.lessons[path];
+  }
+
+  function applyFocus(g) {
+    if (!focusOnly()) return;
+    var J = journey(g), main = J.goals[0];
+    if (!main) return;
+    var hidden = 0;
+
+    /* cards on the three hubs */
+    each('.topics-section .bento-grid a.topic-card', function (a) {
+      var sec = sectionOf(a.getAttribute('href') || '');
+      if (sec && !ALWAYS[sec] && !J.tracks[sec]) { hide(a); hidden++; }
+    });
+    each('.rd-grid a.rd-card', function (a) {
+      if (!J.roadmaps[a.getAttribute('href')]) { hide(a); hidden++; }
+    });
+    each('.rl-grid article.rl-card', function (a) {
+      if (!J.roles[a.dataset.role]) { hide(a); hidden++; }
+    });
+    /* a group whose cards are all hidden goes too, heading and all */
+    each('.rd-grid, .rl-grid', function (grid) {
+      var cards = grid.querySelectorAll('a.rd-card, article.rl-card');
+      if (!cards.length) return;
+      for (var i = 0; i < cards.length; i++) if (!cards[i].hasAttribute('data-lvl-hidden')) return;
+      hide(grid);
+      var h = grid.previousElementSibling;
+      if (h && h.classList.contains('rd-band')) hide(h);
+    });
+
+    /* navbar, More menu and the mobile menu */
+    each('header.topbar a.tb-link, .tb-more-menu a.tb-more-item, a.tf-hmp-item', function (a) {
+      if (outside(rel(a.getAttribute('href') || ''), J)) hide(a);
+    });
+    each('.tb-more-menu .tb-more-label', function (lab) {
+      var n = lab.nextElementSibling, any = false;
+      while (n && !n.classList.contains('tb-more-label')) { if (!n.hasAttribute('data-lvl-hidden')) any = true; n = n.nextElementSibling; }
+      if (!any) hide(lab);
+    });
+
+    /* a short line where the hubs had their cards */
+    var anchor = document.querySelector('.topics-section .bento-grid') ||
+      document.querySelector('h2.rd-band') || null;
+    if (anchor && hidden) {
+      anchor.parentNode.insertBefore(focusBar(main, hidden + ' hidden while you focus.', false), anchor);
+    }
+
+    /* this page is outside the journey */
+    var here = rel(global.location.href);
+    if (here && outside(here, J)) document.body.appendChild(focusBar(main, 'This page is outside your focus.', true));
+  }
+
+  function focusBar(main, what, banner) {
+    var el = document.createElement('div');
+    el.className = 'lvl-bar' + (banner ? ' lvl-banner' : '');
+    el.dataset.lvl = '';
+    el.style.setProperty('--c', main.colour);
+    if (banner) { el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Focus mode'); }
+    el.innerHTML = '<i class="ti ti-focus-2" aria-hidden="true"></i>' +
+      '<span>Focused on <strong>' + esc(main.name) + '</strong> — ' + esc(what) + '</span>' +
+      '<span class="lvl-bar-acts">' +
+        (banner ? '<a class="lvl-link" href="' + esc(ROOT + 'dashboard.html#plan') + '">Back to my plan</a>' : '') +
+        '<button type="button" class="lvl-link" data-lvl-act="explore">Explore</button>' +
+        '<button type="button" class="lvl-link" data-lvl-act="showall">Show everything</button>' +
+        (banner ? '<button type="button" class="lvl-link" data-lvl-act="dismiss" aria-label="Hide this notice"><i class="ti ti-x" aria-hidden="true"></i></button>' : '') +
+      '</span>';
+    return el;
+  }
+
+  function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+
+  /* ── the progress ring (home page, top right) ─────────────────────── */
+  /* For the goal when personalised (with its timeline, if one is set),
+     otherwise for every lesson on the site. Reads the same
+     tf_completed_topics the lessons, roadmaps and dashboard use. */
+  var R = 42, CIRC = 2 * Math.PI * R;
+
+  function ringHost() { return document.querySelector('.topics-section .bento-grid') && document.querySelector('.hero-right'); }
+
+  function drawRing(host, g) {
+    var old = document.getElementById('lvlRing');
+    if (old) old.parentNode.removeChild(old);
+
+    var goal = personal() && g ? goalOf(g) : null, s = null, total, have = 0, i;
+    if (goal) {
+      s = stats(g, goal, plan());
+      total = s.n; have = s.have;
+    } else {
+      var all = {}, idx = global.TF_SITE_INDEX || [], done = completed();
+      for (i = 0; i < idx.length; i++) if (idx[i].topic) all[idx[i].topic] = 1;
+      total = Object.keys(all).length;
+      for (i = 0; i < done.length; i++) if (all[done[i]]) { have++; all[done[i]] = 0; }
+    }
+    if (!total) return;
+    var pct = Math.round(have / total * 100);
+    var l = current();
+    var colour = goal ? goal.colour : (l ? l.colour : 'var(--blue)');
+    var name = goal ? goal.name : 'All of TechForge';
+    var what = goal ? (goal.kind === 'role' ? 'Career goal' : 'Roadmap goal') : 'Your progress';
+    var meta = '<strong>' + have + '</strong> of ' + total + ' lessons done' +
+      (s && s.plan ? ' · day ' + Math.min(s.day, s.days) + ' of ' + s.days : '');
+
+    var acts;
+    if (!goal) {
+      acts = '<a class="lvl-start" href="' + esc(ROOT + 'dashboard.html') + '">My progress <i class="ti ti-arrow-right" aria-hidden="true"></i></a>' +
+        '<button type="button" class="lvl-link" data-lvl-act="' + (personal() ? 'goal' : 'personalize') + '">' +
+          (personal() ? 'Set a goal' : 'Personalize') + '</button>';
+    } else {
+      var go = s.next ? ROOT + s.next[2] : ROOT + goal.href;
+      acts = '<a class="lvl-start" href="' + esc(go) + '"' + (s.next ? ' title="Next: ' + esc(s.next[1]) + '"' : '') + '>' +
+          (have ? 'Continue' : 'Start') + ' <i class="ti ti-arrow-right" aria-hidden="true"></i></a>' +
+        (s.plan ? '<a class="lvl-link" href="' + esc(ROOT + 'dashboard.html#plan') + '">My plan</a>'
+                : '<button type="button" class="lvl-link" data-lvl-act="time">Set a timeline</button>');
+    }
+
+    var el = document.createElement('section');
+    el.className = 'lvl-ring-card';
+    el.id = 'lvlRing';
+    el.dataset.lvl = '';
+    el.style.setProperty('--c', colour);
+    el.setAttribute('aria-labelledby', 'lvlRingName');
+    el.innerHTML =
+      '<div class="lvl-ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"' +
+        ' aria-labelledby="lvlRingName" aria-valuetext="' + have + ' of ' + total + ' lessons done, ' + pct + '%">' +
+        '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+          '<circle class="lvl-ring-track" cx="50" cy="50" r="' + R + '"/>' +
+          '<circle class="lvl-ring-arc" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + CIRC.toFixed(2) + '"' +
+            ' stroke-dashoffset="' + CIRC.toFixed(2) + '"' + (have ? '' : ' visibility="hidden"') + '/>' +
+        '</svg>' +
+        '<span class="lvl-ring-pct" aria-hidden="true">' + pct + '<small>%</small></span>' +
+      '</div>' +
+      '<div class="lvl-ring-txt">' +
+        '<p class="lvl-eyebrow">' + esc(what) + '</p>' +
+        '<h2 class="lvl-ring-name" id="lvlRingName">' + esc(name) + '</h2>' +
+        '<p class="lvl-ring-meta">' + meta + '</p>' +
+        (s && s.plan ? '<p class="lvl-ring-status" data-st="' + s.status + '">' + esc(s.statusText) + '</p>' : '') +
+        '<div class="lvl-ring-acts">' + acts + '</div>' +
+      '</div>';
+    host.insertBefore(el, host.firstChild);
+
+    /* fill the arc on the next frame so it sweeps in */
+    var arc = el.querySelector('.lvl-ring-arc');
+    var to = (CIRC * (1 - have / total)).toFixed(2);
+    var raf = global.requestAnimationFrame || function (f) { setTimeout(f, 16); };
+    raf(function () { raf(function () { arc.setAttribute('stroke-dashoffset', to); }); });
+  }
+
+  /* ── putting it together ──────────────────────────────────────────── */
   function apply() {
     clear();
-    paintButton();
-    ring();
+    navButtons();
+    var host = ringHost();
+    var needGoals = personal() && !!read(GOAL);
+    if (!needGoals) { if (host) drawRing(host, null); highlight(null); }
+    else withGoals(function (g) {
+      clear();
+      if (host) drawRing(host, g);
+      if (focusOnly()) applyFocus(g); else highlight(g);
+    });
+    try { global.dispatchEvent(new CustomEvent('tf-journey')); } catch (e) {}
+  }
+
+  /* the For-you rows and badges (personalised, focus off) */
+  function highlight(g) {
     var l = current();
     if (!l) return;
+    var goal = g ? goalOf(g) : null;
 
     PAGES.forEach(function (pg) {
       var grids = document.querySelectorAll(pg.grid);
       if (!grids.length) return;
       var cards = {};
-      Array.prototype.forEach.call(grids, function (g) {
-        Array.prototype.forEach.call(g.querySelectorAll(pg.card), function (c) {
+      Array.prototype.forEach.call(grids, function (gr) {
+        Array.prototype.forEach.call(gr.querySelectorAll(pg.card), function (c) {
           var k = pg.id(c);
           if (k && !cards[k]) cards[k] = c;
         });
@@ -629,44 +1088,64 @@
       if (!wanted.length) return;
 
       var anchor = (pg.before && document.querySelector(pg.before)) || grids[0];
-      if (!focusOn()) { anchor.parentNode.insertBefore(offLine(l), anchor); return; }
+      if (!picksOn()) { anchor.parentNode.insertBefore(offLine(l), anchor); return; }
 
       wanted.forEach(function (k) { badge(cards[k], l, pg.badgeIn); });
-      anchor.parentNode.insertBefore(strip({
+      var st = strip({
         level: l, id: 'lvlStrip' + pg.key, title: pg.title(l), start: pg.start,
         picks: wanted.map(function (k) { return pg.read(cards[k]); })
-      }), anchor);
+      });
+      /* the start button follows the goal when there is one */
+      var a = goal && st.querySelector('.lvl-start');
+      if (a) {
+        var s = stats(global.TF_GOALS, goal, plan());
+        a.setAttribute('href', ROOT + (s.next ? s.next[2] : goal.href));
+        a.innerHTML = esc((s.have ? 'Continue: ' : 'Start: ') + goal.name) + ' <i class="ti ti-arrow-right" aria-hidden="true"></i>';
+      }
+      anchor.parentNode.insertBefore(st, anchor);
     });
   }
 
-  /* strip and off-line buttons, wherever they are on the page */
+  /* buttons in strips, bars and the ring, wherever they are on the page */
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-lvl-act]');
     if (!b) return;
     var act = b.dataset.lvlAct;
-    if (act === 'change') { open(false); return; }
-    if (act === 'goal') { open(false, read(GOAL) ? 'goal' : current() ? 'kind' : 'level'); return; }
+    if (act === 'change' || act === 'personalize') { open(null, act === 'change' ? 'level' : 'start'); return; }
+    if (act === 'goal') { open(null, read(GOAL) ? 'goal' : current() ? 'kind' : 'level'); return; }
+    if (act === 'time') { open(null, 'time'); return; }
+    if (act === 'explore') { openExplore(null); return; }
+    if (act === 'dismiss') { var bar = b.closest('.lvl-banner'); if (bar) bar.parentNode.removeChild(bar); return; }
+    if (act === 'showall') { write(ONLY, 'all'); apply(); return; }
     write(FOCUS, act === 'off' ? 'off' : null);
     apply();
     var back = document.querySelector('[data-lvl] .lvl-link, #lvlBtn');
     if (back) back.focus();
   });
 
-  /* another tab changed the level: follow it */
+  /* another tab changed something: follow it */
   global.addEventListener('storage', function (e) {
-    if (!e.key || e.key === KEY || e.key === FOCUS || e.key === GOAL || e.key === DONE) apply();
+    if (!e.key || [KEY, FOCUS, MODE, GOAL, PLAN, ONLY, EXTRA, DONE].indexOf(e.key) >= 0) apply();
   });
 
   function init() {
     injectStyles();
-    navButton();
+    markActive();
     apply();
     var home = !!document.querySelector('.topics-section .bento-grid');
-    if (home && !read(KEY) && !read(ASKED)) open(false);
+    if (home && !mode() && !read(ASKED)) open(null, 'start');
   }
+
+  /* for assets/js/plan.js (the dashboard) and for tests */
+  global.TFLevel = {
+    levels: LEVELS, current: current, open: open, openExplore: openExplore, set: choose,
+    mode: mode, personal: personal, goal: function () { return read(GOAL); },
+    withGoals: withGoals, goalOf: goalOf, plan: plan, stats: stats, restart: function () { restartPlan(); apply(); },
+    extras: extras, removeExtra: function (k) { write(EXTRA, JSON.stringify(extras().filter(function (x) { return x !== k; }))); apply(); },
+    focusOnly: focusOnly, weeks: weeks, pace: pace, today: today, addDays: addDays, root: ROOT, refresh: apply
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-
-  global.TFLevel = { levels: LEVELS, current: current, open: open, set: choose, goal: function () { return read(GOAL); } };
+  try { global.dispatchEvent(new CustomEvent('tf-level-ready')); } catch (e) {}
 })(window);

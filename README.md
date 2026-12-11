@@ -62,16 +62,16 @@ short quiz at the end of every lesson.
 <tr>
 <td width="33%" valign="top">
 
-### 🎓 Made for your level
-Tell it whether you are a fresher, a student, a graduate, a working
-professional or just exploring, and what fits you comes first.
+### 🎓 A plan made for you — or not
+Pick your level, a career or roadmap and how many days to give it, and get a
+week-by-week plan that tracks your days. Or explore the site exactly as it is.
 
 </td>
 <td width="33%" valign="top">
 
 ### 📈 Progress that stays yours
-Tick topics as you finish them. Progress and your level live in your
-browser — no account, no login, nothing sent anywhere.
+Tick topics as you finish them. Progress, your plan and your level live in
+your browser — no account, no login, nothing sent anywhere, fully offline.
 
 </td>
 <td width="33%" valign="top">
@@ -135,15 +135,28 @@ All motion is dropped for anyone who has set `prefers-reduced-motion`.
 
 ---
 
-## 🎓 Your level
+## 🎓 Your journey
 
-On the first visit the home page asks one question — **where are you right
-now?** — and the answer shapes what the site puts in front of you. Nothing is
-hidden: the picks for your level appear in a **For you** row, the same cards
-are badged where they already sit, and everything else stays exactly where it
-was.
+Personalisation is optional. The first visit to the home page offers two ways in:
 
-| Level | Who it is for | Starts you on |
+| | What you get |
+|---|---|
+| ✨ **Personalize your roadmap** | A plan for one career or roadmap, over the number of days you choose, tracked day by day |
+| 🌍 **Explore as it is** | Every course, career and roadmap, exactly as the site has always worked |
+
+Switch any time from the 🎓 button in the navbar.
+
+### Personalizing, step by step
+
+1. **Your level** — Fresher, College student, Graduate, Working professional or Just exploring.
+2. **Roadmap or career** — learn one subject end to end, or aim for a job.
+3. **Which one** — your level's suggestions come first; each shows its lessons and the recommended time.
+4. **Your timeline** — *"Your chosen career goal is within reach! How many days would you like to dedicate to achieving it?"* Take the **recommended timeline** or **set your own** number of days.
+5. **Focus** — show **only** that career or roadmap, or keep exploring other fields too.
+
+Every step can be skipped or stepped back from. It ends on your plan.
+
+| Level | Who it is for | Suggested first |
 |---|---|---|
 | 🌱 **Fresher** | New to coding, or just starting a CS course | The Python roadmap |
 | 🎒 **College student** | In a degree, building the fundamentals | The DSA roadmap |
@@ -151,29 +164,51 @@ was.
 | 💼 **Working professional** | Levelling up or switching roles | The System Design roadmap |
 | 🧭 **Just exploring** | Curious, no fixed goal yet | What each career involves |
 
-The picks show on the home page (tracks), the roadmaps page and the roles
-page. Change your level any time from the 🎓 button in the navbar, or turn the
-picks off without forgetting it.
+### 📅 Your plan
 
-Right after the level, the same popup asks **what you want to do first**:
+The dashboard's **Your plan** spreads the goal's lessons evenly over your days,
+grouped by week (or by day for a plan of two weeks or less), as a checklist.
+It shows the **day you are on**, **days left**, **active days** (days you
+opened TechForge), lessons done, and whether you are **on track, ahead or
+behind** — lessons whose day has passed are marked *overdue*. When everything is
+ticked it says how many days it took. *Restart the clock* starts again from
+today.
 
-1. **Follow a roadmap** — one subject end to end (Python, DSA, System Design …), or
-2. **Aim for a career** — everything one job needs, in order (Backend, Data Analyst, DevOps …).
+The **recommended timeline** is two days per lesson (a lesson is a whole page:
+read it, run its code, try its questions), at least two weeks, rounded up to
+whole weeks — for example Data Analyst 19 lessons → 42 days, Backend Developer
+90 lessons → 182 days.
 
-Then it lists the roadmaps or careers, with the ones suggested for your level
-first, and opens the one you pick. Every step can be skipped.
+### 🎯 Focus mode
+
+Choose *only* your goal and TechForge hides what is not part of it: other
+track cards on the home page, other careers and roadmaps on their hubs, and
+navbar links to other sections. Open a page outside your focus and a small bar
+says so, with **Back to my plan** and **Show everything**. Roadmap and career
+pages always stay reachable. Choose *explore other fields too* and the whole
+site stays, with your picks first in a **For you** row.
+
+### 🧭 Explore other careers & roadmaps
+
+When you are personalised, an **Explore** button sits at the top right of every
+page. It lists every career and roadmap with its lessons and recommended days:
+**Open** one to look around, or **Add** it to your journey — it is then tracked
+under your plan as well, and in focus mode its sections appear too. Your main
+plan never changes while you explore.
 
 ### 🎯 Your progress, top right
 
-The home page shows a **progress ring** in its top-right corner: how much of
-your chosen roadmap or career you have done (*12 of 46 lessons · 26%*), with
-**Continue** to jump back in and **Change goal**. With no goal set it shows
-your progress across every lesson on the site. It counts the same ticks as the
-lessons, the roadmaps and the dashboard, so they always agree.
+The home page shows a **progress ring** in its top-right corner for your goal —
+lessons done, the day you are on, and whether you are on track — with
+**Continue** (straight to your next lesson) and **My plan**. Without a goal it
+shows your progress across every lesson on the site.
 
-The level, the goal and your progress are stored in `localStorage` on your
-device only — **there is no login and no account**, so it all works offline
-and never leaves your browser.
+### 🔒 Fully offline, no login
+
+There is **no account, no server and no database**. Your level, goal,
+timeline, focus, added goals, active days and progress are all stored in
+`localStorage` on your device, so everything works offline and never leaves
+your browser. The dashboard's **Export JSON** backs all of it up.
 
 ---
 
@@ -253,7 +288,7 @@ Three constraints shape everything:
 | Path | Contents |
 |---|---|
 | `assets/css/` | Design system and per-section styles — 10 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 11 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 12 files |
 | `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 13 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |
@@ -266,9 +301,10 @@ the search index, section hubs, progress tracking and the generators all read
 from it. Roadmaps are JSON graphs embedded in each page and drawn by
 `assets/js/roadmap-timeline.js`. The level feature is `assets/js/level.js`,
 loaded on every page by `utils.js`; what each level is shown first is the
-`LEVELS` table at the top of that file. What each roadmap and career covers,
-for the progress ring, is baked into `assets/js/goals.js` by
-`npm run build:goals` from the roadmaps themselves.
+`LEVELS` table at the top of that file. What each roadmap and career covers
+(its lessons in order and its recommended days) is baked into
+`assets/js/goals.js` by `npm run build:goals` from the roadmaps themselves, and
+`assets/js/plan.js` draws the plan on the dashboard.
 
 ---
 

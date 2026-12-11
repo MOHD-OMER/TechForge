@@ -74,6 +74,54 @@
   .dbtn:hover { border-color: var(--blue, #4d9ef7); }
   .dbtn.danger:hover { border-color: var(--red, #f87171); color: var(--red, #f87171); }
   .dash-note { font-size: 11.5px; color: var(--text3, var(--text2)); margin-top: 10px; }
+  /* Your plan (assets/js/plan.js) */
+  .pl-card { background: var(--card, rgba(255,255,255,.02)); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; margin-bottom: 18px; }
+  .pl-empty .pl-lead { font-size: 15px; color: var(--text); margin-bottom: 6px; line-height: 1.6; }
+  .pl-muted { font-size: 12.5px; color: var(--text2); line-height: 1.6; }
+  .pl-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pl-ico { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 23px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .pl-title { flex: 1; min-width: 180px; }
+  .pl-kind { font-family: var(--font-mono, monospace); font-size: 10.5px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--text3, var(--text2)); }
+  .pl-title h3 { font-size: 21px; margin: 2px 0 2px; }
+  .pl-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--border); }
+  .pl-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--st, var(--blue)); }
+  .pl-status[data-st="on"], .pl-status[data-st="ahead"], .pl-status[data-st="done"] { --st: var(--green); }
+  .pl-status[data-st="behind"], .pl-status[data-st="late"] { --st: var(--amber); }
+  .pl-bar { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--text3, #888) 22%, transparent); overflow: hidden; margin: 18px 0 14px; }
+  .pl-bar span { display: block; height: 100%; border-radius: 99px; transition: width .5s ease; }
+  .pl-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 16px; }
+  .pl-nums div { padding: 10px 12px; border-radius: 10px; background: var(--surface, rgba(0,0,0,.2)); }
+  .pl-nums dt { font-size: 10.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--text3, var(--text2)); }
+  .pl-nums dd { margin: 3px 0 0; font-family: var(--font-mono, monospace); font-size: 17px; font-weight: 700; color: var(--text); }
+  @media (max-width: 640px) { .pl-nums { grid-template-columns: repeat(2, 1fr); } }
+  .pl-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pl-go { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: 99px; border: 0; cursor: pointer; background: var(--blue, #4d9ef7); color: var(--bg, #030508); font: 700 13px var(--font-body, inherit); text-decoration: none; max-width: 100%; }
+  .pl-go:hover { filter: brightness(1.08); }
+  .pl-go:focus-visible, .dbtn:focus-visible, .pl-open:focus-visible, .pl-x:focus-visible { outline: 2px solid var(--blue, #4d9ef7); outline-offset: 2px; }
+  .pl-weeks { display: grid; gap: 12px; }
+  .pl-week { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--card, rgba(255,255,255,.02)); }
+  .pl-week.pl-now { border-color: color-mix(in srgb, var(--blue) 55%, var(--border)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 12%, transparent); }
+  .pl-week h3 { font-size: 13.5px; font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pl-tag { font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); }
+  .pl-tag-ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+  .pl-tag-now { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
+  .pl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .pl-item { display: flex; align-items: center; gap: 10px; padding: 6px 6px; border-radius: 8px; }
+  .pl-item:hover { background: var(--surface, rgba(0,0,0,.2)); }
+  .pl-item input { width: 18px; height: 18px; accent-color: var(--green); flex: none; cursor: pointer; }
+  .pl-item label { flex: 1; font-size: 13.5px; cursor: pointer; }
+  .pl-done label { color: var(--text2); text-decoration: line-through; }
+  .pl-open, .pl-x { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--text2); text-decoration: none; background: none; border: 0; cursor: pointer; font-size: 16px; }
+  .pl-open:hover, .pl-x:hover { color: var(--text); background: var(--surface, rgba(0,0,0,.2)); }
+  .pl-sub { font-size: 15px; font-weight: 700; margin: 26px 0 10px; }
+  .pl-extra { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .pl-extra li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card, rgba(255,255,255,.02)); }
+  .pl-extra li > i { color: var(--c); font-size: 18px; }
+  .pl-extra a { color: var(--text); font-weight: 600; font-size: 13.5px; text-decoration: none; min-width: 120px; }
+  .pl-extra a:hover { text-decoration: underline; }
+  .pl-mini { flex: 1; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text3, #888) 22%, transparent); overflow: hidden; }
+  .pl-mini span { display: block; height: 100%; background: var(--c); }
+  @media (prefers-reduced-motion: reduce) { .pl-bar span { transition: none; } }
 </style>
 
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
@@ -158,6 +206,10 @@
     <div class="stat-card"><div class="stat-val" id="stTracks" style="color:var(--purple,#a78bfa)">0/7</div><div class="stat-lbl">Tracks started</div></div>
   </div>
 
+  <section class="dash-sec" id="plan" aria-labelledby="planH">
+    <h2 id="planH"><i class="ti ti-calendar-check" aria-hidden="true"></i> Your plan</h2>
+  </section>
+
   <section class="dash-sec">
     <h2><i class="ti ti-target-arrow"></i> Focus next</h2>
     <div class="fx-list" id="focusList"></div>
@@ -186,15 +238,16 @@
       <button type="button" class="dbtn danger" id="btnReset"><i class="ti ti-trash"></i> Reset all progress</button>
       <input type="file" id="importFile" accept="application/json" style="display:none"/>
     </div>
-    <p class="dash-note">Export includes completed topics, bookmarks, solved problems, recents, and preferences.</p>
+    <p class="dash-note">Export includes completed topics, bookmarks, solved problems, recents, your plan and preferences.</p>
   </section>
 </main>
 
 <script src="assets/js/topics-manifest.js?v=19"></script>
 <script src="assets/js/site-index.js?v=26"></script>
-<script src="assets/js/utils.js?v=19"></script>
+<script src="assets/js/utils.js?v=20"></script>
 <script src="assets/js/platform.js?v=7"></script>
 <script src="assets/js/search-modal.js?v=2" defer></script>
+<script src="assets/js/plan.js?v=1"></script>
 <script>
 (function () {
   'use strict';
@@ -380,7 +433,9 @@
   }
 
   /* export / import / reset */
-  var DATA_KEYS = ['tf_completed_topics', 'tf_bookmarks', 'tf_recent_pages', 'tf_continue_dismissed', 'tf-theme', 'tf-lang'];
+  var DATA_KEYS = ['tf_completed_topics', 'tf_bookmarks', 'tf_recent_pages', 'tf_continue_dismissed', 'tf-theme', 'tf-lang',
+    /* your journey (assets/js/level.js): level, goal, plan, focus, added goals, active days */
+    'tf_mode', 'tf_level', 'tf_level_asked', 'tf_level_focus', 'tf_goal', 'tf_plan', 'tf_focus', 'tf_extra', 'tf_active'];
   document.getElementById('btnExport').addEventListener('click', function () {
     var out = {};
     DATA_KEYS.concat(doneKeys).forEach(function (k) {
@@ -415,7 +470,7 @@
     rd.readAsText(f);
   });
   document.getElementById('btnReset').addEventListener('click', function () {
-    if (!confirm('Reset ALL progress, bookmarks, and solved problems? This cannot be undone.')) return;
+    if (!confirm('Reset ALL progress, bookmarks, solved problems and your plan? This cannot be undone.')) return;
     DATA_KEYS.concat(doneKeys).forEach(function (k) { localStorage.removeItem(k); });
     location.reload();
   });
