@@ -1028,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', function () {
    assets are cached for a year, and this query string is what refreshes it
    (and bump this file's own ?v= with it, so the new number is seen). */
 (function () {
-  var LEVEL_V = 3;
+  var LEVEL_V = 15;
   var me = document.currentScript || document.querySelector('script[src*="assets/js/utils.js"]');
   if (!me || document.querySelector('script[src*="assets/js/level.js"]')) return;
   var s = document.createElement('script');

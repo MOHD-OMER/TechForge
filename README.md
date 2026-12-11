@@ -63,8 +63,9 @@ short quiz at the end of every lesson.
 <td width="33%" valign="top">
 
 ### 🎓 A plan made for you — or not
-Pick your level, a career or roadmap and how many days to give it, and get a
-week-by-week plan that tracks your days. Or explore the site exactly as it is.
+Pick your level, a career or roadmap and how many days to give it. The site
+becomes that journey — modules, weekly Q&A, then interview prep. Or explore it
+exactly as it is.
 
 </td>
 <td width="33%" valign="top">
@@ -141,7 +142,7 @@ Personalisation is optional. The first visit to the home page offers two ways in
 
 | | What you get |
 |---|---|
-| ✨ **Personalize your roadmap** | A plan for one career or roadmap, over the number of days you choose, tracked day by day |
+| ✨ **Personalize your roadmap** | The whole site becomes one career or roadmap: its modules, a plan over the days you choose, weekly Q&A and interview prep |
 | 🌍 **Explore as it is** | Every course, career and roadmap, exactly as the site has always worked |
 
 Switch any time from the 🎓 button in the navbar.
@@ -152,9 +153,8 @@ Switch any time from the 🎓 button in the navbar.
 2. **Roadmap or career** — learn one subject end to end, or aim for a job.
 3. **Which one** — your level's suggestions come first; each shows its lessons and the recommended time.
 4. **Your timeline** — *"Your chosen career goal is within reach! How many days would you like to dedicate to achieving it?"* Take the **recommended timeline** or **set your own** number of days.
-5. **Focus** — show **only** that career or roadmap, or keep exploring other fields too.
-
-Every step can be skipped or stepped back from. It ends on your plan.
+Every step can be skipped or stepped back from. It ends on your journey, which
+from then on is the home page.
 
 | Level | Who it is for | Suggested first |
 |---|---|---|
@@ -164,51 +164,122 @@ Every step can be skipped or stepped back from. It ends on your plan.
 | 💼 **Working professional** | Levelling up or switching roles | The System Design roadmap |
 | 🧭 **Just exploring** | Curious, no fixed goal yet | What each career involves |
 
-### 📅 Your plan
+### 🗺️ Your journey page
 
-The dashboard's **Your plan** spreads the goal's lessons evenly over your days,
-grouped by week (or by day for a plan of two weeks or less), as a checklist.
-It shows the **day you are on**, **days left**, **active days** (days you
-opened TechForge), lessons done, and whether you are **on track, ahead or
-behind** — lessons whose day has passed are marked *overdue*. When everything is
-ticked it says how many days it took. *Restart the clock* starts again from
-today.
+Once you have a goal, the home page *is* your journey (the dashboard shows it
+too):
+
+- **The overview** — a big progress ring, the day you are on out of your
+  timeline, days left, **days spent learning** (days you opened TechForge),
+  your start and end dates, and whether you are **on track, ahead or behind**.
+  **Continue** goes straight to the next lesson.
+- **Completed / in progress / upcoming** counts, and how many modules are done.
+- **Your roadmap, as modules** — the roadmap's own sections (for Data Analyst:
+  *The basics → Going beyond SQL → Making it mean something → Communicating it
+  → Prove it*), each with its progress bar and status, opening to its lessons
+  as a checklist with the day each is due. Lessons whose day has passed are
+  marked *overdue*.
+- **Week by week · Q&A** — the lessons spread evenly over your days, by week
+  (by day for two weeks or less; by module with no timeline). **Weeks unlock
+  one at a time**: next week's lessons stay locked — in the checklist and on
+  their pages — until this week's lessons are done *and* its Q&A is taken.
+  Prefer to go faster? **Unlock Week N now** opens a week straight away (no
+  test, no questions asked) — on the week, on its locked lessons' module
+  (*Unlock these lessons*) and on the lock page; **Unlock all weeks**, at the
+  top of the roadmap and of the weeks, opens everything, and **Lock weeks
+  again** brings the guided pace back.
+  Finishing a week's lessons unlocks **that week's Q&A**: a recap of what you covered (each lesson's summary and
+  sections), then up to 10 questions drawn from those lessons' own quizzes,
+  answered by click or keys 1–4. You get a score, your best score, and **where
+  to improve** — the lessons you missed, with a *Revise* link to each.
+- **Interview preparation** — locked until every lesson is done. Then: a
+  **technical check** of 12 questions from across the whole journey, and 8
+  **real interview questions** for your career from the interview banks —
+  answer out loud, reveal the model answer, rate yourself. It ends in a
+  **readiness score** with a verdict (ready to apply / nearly there / keep
+  practising) and the lessons and banks to work on.
 
 The **recommended timeline** is two days per lesson (a lesson is a whole page:
 read it, run its code, try its questions), at least two weeks, rounded up to
 whole weeks — for example Data Analyst 19 lessons → 42 days, Backend Developer
-90 lessons → 182 days.
+90 lessons → 182 days. *Restart the clock* starts again from today.
 
-### 🎯 Focus mode
+### 🎯 Only your journey
 
-Choose *only* your goal and TechForge hides what is not part of it: other
-track cards on the home page, other careers and roadmaps on their hubs, and
-navbar links to other sections. Open a page outside your focus and a small bar
-says so, with **Back to my plan** and **Show everything**. Roadmap and career
-pages always stay reachable. Choose *explore other fields too* and the whole
-site stays, with your picks first in a **For you** row.
+With a goal chosen, TechForge shows **only** that career or roadmap, on every
+page. The navbar becomes **Home · your goal(s) · My courses · About**: the Roadmaps, Roles,
+Programming, DSA, System Design, Interview and More tabs go, and so do the
+section and hub pages, other track cards, sidebar and footer links to other
+courses, and search results outside your journey. A page outside your journey shows a short note instead — *Back to
+my journey* or *Explore* — rather than its content. Your goal's lessons, their
+section pages and its roadmap stay open.
 
-### 🧭 Explore other careers & roadmaps
+**Interview pages are locked until you finish.** The navbar's *Interview* tab
+is hidden and every interview page shows *Interview prep is locked*, with how
+many topics are left and a button to the next one, until every other topic of
+your goal is done. Then your goal's interview pages — the last module of most
+roadmaps — open.
 
-When you are personalised, an **Explore** button sits at the top right of every
-page. It lists every career and roadmap with its lessons and recommended days:
-**Open** one to look around, or **Add** it to your journey — it is then tracked
-under your plan as well, and in focus mode its sections appear too. Your main
-plan never changes while you explore.
+### 🧭 Explore Other Careers / Roadmaps
+
+The one place everything else appears: the **Explore Other Careers /
+Roadmaps** button at the top right of every page (just *Explore* on smaller
+screens). It lists every career and roadmap with its lessons and recommended
+days:
+
+- **Open** — look around; that page stays readable for the rest of the visit.
+- **Add** — follow it alongside your goal. It gets **its own navbar tab** and
+  **its own journey**: a recommended timeline from the day you add it, its
+  modules, weekly Q&A with the same week-by-week unlocking, and interview prep.
+  Tabs at the top of your journey page switch between them (arrow keys work
+  too); each can change its timeline, restart, be made your main goal or be
+  dropped.
+- **Switch** — make it your main goal. The two swap places and each keeps its
+  timeline, so nothing you did is lost.
+
+Your main goal stays your main goal unless you switch.
+
+### 📚 My courses
+
+The **My courses** tab in the navbar (with a count of your courses) lists every
+career and roadmap you selected, each with its progress, the day you are on and
+whether you are on track. Each has:
+
+- **Open** — show its journey.
+- **Edit** — change its timeline (recommended or your own days).
+- **Make main** — put it first (added courses only).
+- **Remove** — take it off your journey. Removing the main one makes the next
+  one main. Lessons you ticked stay ticked.
+
+Remove the last one and the home page becomes **Choose your course /
+roadmap**: every career and roadmap as a card (your level's suggestions marked
+*For you*), each leading straight to its timeline. Other pages say *Choose a
+course first*, and *Explore everything as it is* switches to the full site.
+
+*Add a course or roadmap* at the bottom opens Explore.
 
 ### 🎯 Your progress, top right
 
-The home page shows a **progress ring** in its top-right corner for your goal —
-lessons done, the day you are on, and whether you are on track — with
-**Continue** (straight to your next lesson) and **My plan**. Without a goal it
-shows your progress across every lesson on the site.
+When you explore as it is (or have no goal yet), the home page shows a
+**progress ring** in its top-right corner for every lesson on the site, with a
+button to personalise.
 
 ### 🔒 Fully offline, no login
 
 There is **no account, no server and no database**. Your level, goal,
-timeline, focus, added goals, active days and progress are all stored in
-`localStorage` on your device, so everything works offline and never leaves
-your browser. The dashboard's **Export JSON** backs all of it up.
+timeline, added goals, active days, progress and Q&A and interview scores are
+all stored in `localStorage` on your device, so everything works offline and
+never leaves your browser. The dashboard's **Export JSON** backs all of it up.
+The summaries and questions come from the lessons themselves: `npm run
+build:goals` bakes them into `assets/js/learn/`, loaded only when you open a
+Q&A, and cached for offline use after that.
+
+### 🔜 Coming later
+
+A **course completion certificate**, unlocked once every module is complete.
+The journey already records what it needs — when the plan was finished and
+the Q&A and interview scores — so it can be added without changing anything
+else.
 
 ---
 
@@ -288,7 +359,7 @@ Three constraints shape everything:
 | Path | Contents |
 |---|---|
 | `assets/css/` | Design system and per-section styles — 10 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 12 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 13 files |
 | `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 13 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |

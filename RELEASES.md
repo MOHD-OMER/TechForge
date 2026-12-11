@@ -13,13 +13,37 @@ Work on `edu`, not yet in a tagged release.
   learn: **Personalize your roadmap** or **Explore as it is**. Exploring leaves
   the site exactly as it always worked. The 🎓 button in the navbar switches
   between them any time.
-- **Personalizing in five steps:** your level (Fresher, College student,
+- **Personalizing in four steps:** your level (Fresher, College student,
   Graduate, Working professional, Just exploring) → roadmap or career → which
   one, with your level's suggestions first and each showing its lessons and
   recommended days → your timeline ("Your chosen career goal is within
-  reach!") with the **recommended timeline** or **your own number of days** →
-  **focus only on it** or explore other fields too. Every step can be skipped
-  or stepped back from, and it ends on your plan.
+  reach!") with the **recommended timeline** or **your own number of days**.
+  Every step can be skipped or stepped back from, and it ends on your journey.
+- **The site becomes your journey.** With a goal, the home page is the journey:
+  a progress ring with the day you are on, days left, days spent learning and
+  on track / behind; completed / in progress / upcoming counts; the roadmap as
+  its **modules**, each with a progress bar, status and its lessons as a
+  checklist with due days.
+- **Weekly Q&A.** Finishing a week's lessons unlocks a recap of the week (each
+  lesson's summary and sections) and up to 10 questions from those lessons'
+  own quizzes, with a score, best score and *where to improve* links.
+- **Weeks unlock one at a time.** The next week's lessons stay locked — in the
+  checklist and on their pages, with *Week 2 of Data Analyst is locked* — until
+  this week's lessons are done and its Q&A is taken. Any week can be opened
+  early with one click (*Unlock Week N now*, on the week and on the lock page),
+  or all at once with *Unlock all weeks*; *Lock weeks again* undoes it.
+- **Interview preparation**, unlocked by finishing every lesson: a 12-question
+  technical check across the journey and 8 real interview questions from the
+  career's interview banks (reveal the model answer, rate yourself), ending in
+  a readiness score and verdict.
+- **Only your journey.** Everything outside it is hidden on every page — the
+  navbar is just Home, your goals and About; section and hub pages, track cards,
+  sidebar and footer links and search results outside it all go — and a
+  page outside it shows a note with *Back to my journey* and *Explore*.
+- **Interview pages locked until the topics are done.** On a journey the
+  navbar's Interview tab is hidden and every interview page says *Interview
+  prep is locked*, with the topics left and a button to the next one. Once every
+  other topic of the goal is done, the goal's own interview pages open.
 - **Your plan, on the dashboard.** The goal's lessons spread evenly over your
   days, grouped by week (or day), as a checklist that ticks the same progress
   as the lessons and roadmaps. It shows the day you are on, days left, active
@@ -27,25 +51,36 @@ Work on `edu`, not yet in a tagged release.
   says how many days it took when finished, and can restart the clock.
 - **Recommended timelines** for every career and roadmap: two days per lesson,
   at least two weeks, in whole weeks (Data Analyst 42 days, Backend 182 days).
-- **Focus mode.** Focusing on one goal hides other track cards, other careers
-  and roadmaps on their hubs, and navbar links to other sections; a page
-  outside the focus gets a small bar with *Back to my plan* and *Show
-  everything*. Roadmap and career pages stay reachable.
-- **Explore other careers & roadmaps** — a button at the top right of every
-  page when personalised. Open anything, or add it to your journey: it is
-  tracked under your plan too and opens its sections in focus mode. The main
-  plan never changes.
-- **Progress ring, top right of the home page** — lessons done, the day you are
-  on and whether you are on track, with *Continue* (to your next lesson) and
-  *My plan*; the whole site's progress when no goal is set.
-- **For you picks** for your level on the home, roadmaps and roles pages, badged
-  where the cards sit, when not in focus mode.
+- **Explore Other Careers / Roadmaps** — the button at the top right of every
+  page, and the only place other options appear. **Open** one to look around,
+  **Add** it to follow alongside, or **Switch** to make it the main goal (the
+  two swap, each keeping its timeline). The main goal never changes otherwise.
+- **My courses** — a navbar tab listing every selected career and roadmap with
+  its progress and timeline, and **Open**, **Edit** (timeline), **Make main**
+  and **Remove** for each. Removing the main one promotes the next.
+- **Choose your course / roadmap.** With no course left (or none chosen), the
+  home page is a picker of every career and roadmap — the level's suggestions
+  marked *For you* — leading straight to the timeline; other pages say *Choose
+  a course first*, with *Explore everything as it is* as the way out.
+- **Every added goal is its own journey,** with a navbar tab, its own
+  recommended timeline from the day it is added, modules, weekly Q&A, week
+  locks and interview prep; tabs on the journey page switch between them.
+- **Progress ring, top right of the home page** — the whole site's progress
+  when exploring or without a goal.
+- **For you picks** for your level on the home, roadmaps and roles pages when
+  no goal is chosen.
 - **No login, no server, no database — fully offline.** Level, goal, timeline,
   focus, added goals, active days and progress are all in `localStorage`; the
   dashboard's Export JSON now backs them up too. `level.js` is loaded by
   `utils.js`; it loads `goals.js` (25 KB, built by `npm run build:goals` from
   the roadmaps) only when a goal is needed. `npm run check:goals` fails CI when
-  a roadmap changes and `goals.js` is not rebuilt.
+  a roadmap changes and `goals.js` is not rebuilt. The same tool bakes each
+  lesson's summary and quiz (1,076 questions) and 13 interview banks into
+  `assets/js/learn/`, versioned by a content hash on the two pages that use
+  them, loaded only when a Q&A opens.
+- **Coming later:** a course completion certificate once every module is
+  done. Not built yet; the journey records the finish date and scores it will
+  need.
 - **Fixed:** the home page said "7 learning tracks" above the 16 track cards.
 - **Fixed:** the home page scrolled sideways by 6px on phones in the light
   theme — the glow behind the hero monitor reached past the screen.
