@@ -177,17 +177,19 @@ too):
 - **Your roadmap, as modules** — the roadmap's own sections (for Data Analyst:
   *The basics → Going beyond SQL → Making it mean something → Communicating it
   → Prove it*), each with its progress bar and status, opening to its lessons
-  as a checklist with the day each is due. Lessons whose day has passed are
+  as a checklist grouped by week — each week has a title row (*Week 2 · days
+  8–14 · its dates*, with its status) — and each lesson shows the days it gets
+  (*days 1–3*, *days 4–5* …), so every day of the timeline is accounted for. Lessons whose day has passed are
   marked *overdue*.
 - **Week by week · Q&A** — the lessons spread evenly over your days, by week
   (by day for two weeks or less; by module with no timeline). **Weeks unlock
   one at a time**: next week's lessons stay locked — in the checklist and on
   their pages — until this week's lessons are done *and* its Q&A is taken.
   Prefer to go faster? **Unlock Week N now** opens a week straight away (no
-  test, no questions asked) — on the week, on its locked lessons' module
-  (*Unlock these lessons*) and on the lock page; **Unlock all weeks**, at the
-  top of the roadmap and of the weeks, opens everything, and **Lock weeks
-  again** brings the guided pace back.
+  test, no questions asked) — on the week's card, at the bottom of each locked
+  week in the roadmap, and on the lock page; it opens just that week.
+  **Unlock all weeks**, at the top of the roadmap and of the weeks, opens
+  everything, and **Lock weeks again** brings the guided pace back.
   Finishing a week's lessons unlocks **that week's Q&A**: a recap of what you covered (each lesson's summary and
   sections), then up to 10 questions drawn from those lessons' own quizzes,
   answered by click or keys 1–4. You get a score, your best score, and **where
@@ -207,7 +209,8 @@ whole weeks — for example Data Analyst 19 lessons → 42 days, Backend Develop
 ### 🎯 Only your journey
 
 With a goal chosen, TechForge shows **only** that career or roadmap, on every
-page. The navbar becomes **Home · your goal(s) · My courses · About**: the Roadmaps, Roles,
+page. The navbar becomes **Home · your goal(s) · About**, with **My courses** at the
+top right: the Roadmaps, Roles,
 Programming, DSA, System Design, Interview and More tabs go, and so do the
 section and hub pages, other track cards, sidebar and footer links to other
 courses, and search results outside your journey. A page outside your journey shows a short note instead — *Back to
@@ -241,7 +244,8 @@ Your main goal stays your main goal unless you switch.
 
 ### 📚 My courses
 
-The **My courses** tab in the navbar (with a count of your courses) lists every
+The **My courses** button — the rightmost one in the top bar, with a count of
+your courses — lists every
 career and roadmap you selected, each with its progress, the day you are on and
 whether you are on track. Each has:
 

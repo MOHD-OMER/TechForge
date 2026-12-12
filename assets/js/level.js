@@ -306,15 +306,22 @@
   function gate(g, goal) {
     var p = planFor(goal.key), groups = groupsOf(goal, p), done = completed();
     var sc = (readJSON(SCORES, {}) || {})[goal.key] || {}, open = 0, un = unlocked(goal.key);
-    if (un === '*') return { open: goal.t.length, wait: null, all: true };
+    var at = [];   // the week (checkpoint) of each lesson position
+    groups.forEach(function (gr) { for (var i = gr.from; i < gr.from + gr.size; i++) at[i] = gr; });
+    function result(r) {
+      r.groups = groups; r.at = at;
+      r.ok = at.map(function (gr, pos) { return r.all || pos < r.open || un.indexOf(gr.id) >= 0; });   // unlocked weeks open on their own
+      return r;
+    }
+    if (un === '*') return result({ open: goal.t.length, wait: null, all: true });
     for (var k = 0; k < groups.length; k++) {
       var gr = groups[k], left = 0;
       open += gr.size;
       for (var i = gr.from; i < gr.from + gr.size; i++) if (done.indexOf(g.lessons[goal.t[i]][0]) < 0) left++;
       if (k < groups.length - 1 && (left || !sc[gr.id]) && un.indexOf(groups[k + 1].id) < 0)
-        return { open: open, wait: gr, left: left, qa: !!sc[gr.id], next: groups[k + 1] };
+        return result({ open: open, wait: gr, left: left, qa: !!sc[gr.id], next: groups[k + 1] });
     }
-    return { open: goal.t.length, wait: null };
+    return result({ open: goal.t.length, wait: null });
   }
 
   /* Everything the ring and the dashboard say about a goal's progress. Lesson i
@@ -479,8 +486,15 @@
       '.lvl-crow .lvl-xacts{flex-wrap:wrap}',
       '.lvl-cbar{display:block;height:5px;max-width:240px;margin-top:6px;border-radius:99px;overflow:hidden;background:color-mix(in srgb,var(--text3,#888) 22%,transparent)}',
       '.lvl-cbar span{display:block;height:100%;background:var(--c)}',
-      '.tb-link.lvl-navcourses{display:inline-flex;align-items:center;gap:6px;border:0;background:none;cursor:pointer;font:inherit;color:inherit}',
-      '.lvl-count{font:700 10.5px var(--font-mono,monospace);min-width:18px;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,var(--text3,#888) 20%,transparent);color:var(--text)}',
+      '.lvl-coursesbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 14px;margin-left:4px;border-radius:12px;cursor:pointer;white-space:nowrap;border:1px solid color-mix(in srgb,var(--green,#34d399) 55%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--green,#34d399) 22%,transparent),color-mix(in srgb,var(--blue) 16%,transparent));color:var(--text);font:700 14px var(--font-body,inherit);box-shadow:0 4px 18px color-mix(in srgb,var(--green,#34d399) 18%,transparent)}',
+      '.lvl-coursesbtn i{font-size:21px;color:var(--green,#34d399)}',
+      'html.light .lvl-coursesbtn i{color:#047857}',
+      '.lvl-coursesbtn:hover{border-color:var(--green,#34d399);background:linear-gradient(135deg,color-mix(in srgb,var(--green,#34d399) 30%,transparent),color-mix(in srgb,var(--blue) 22%,transparent))}',
+      '.lvl-coursesbtn:focus-visible{outline:2px solid var(--green,#34d399);outline-offset:2px}',
+      '.lvl-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;font:800 11.5px var(--font-mono,monospace);background:var(--green,#34d399);color:#04110c}',
+      '@media (max-width: 1240px){.lvl-mc-t{display:none}.lvl-coursesbtn{padding:0 8px 0 10px;gap:6px}}',
+      '@media (max-width: 640px){body.lvl-strict .topbar-actions > a[href$="dashboard.html"]{display:none !important}}',   /* the journey shows progress; room for My courses */
+      '@media (max-width: 640px){.lvl-coursesbtn{height:34px;padding:0 6px 0 8px;margin-left:0}.lvl-coursesbtn i{font-size:18px}.lvl-count{min-width:18px;height:18px;font-size:10px;padding:0 4px}}',
       '.lvl-chip:focus-visible{outline:2px solid var(--c,var(--blue));outline-offset:2px}',
       '.lvl-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 16%,transparent);border-color:var(--c)}',
       '.lvl-main-tag{font:700 10px/1.4 var(--font-mono,monospace);letter-spacing:1px;text-transform:uppercase;color:var(--text2);padding:0 6px}',
@@ -1122,7 +1136,7 @@
       var ivPages = o.t.map(function (i) { return g.lessons[i][2]; }).filter(iv)
         .concat((o.iv || []).map(function (b) { return 'interview/' + b + '.html'; }));   // not the interview hub: it lists every bank
       var gt0 = gate(g, o), shut = {};
-      o.t.forEach(function (i, pos) { if (pos >= gt0.open) shut[g.lessons[i][2]] = 1; });
+      o.t.forEach(function (i, pos) { if (!gt0.ok[pos]) shut[g.lessons[i][2]] = 1; });
       ivPages.forEach(function (p) {
         if (!left.length && !shut[p]) { pages[p] = 1; delete locked[p]; }
         else if (!pages[p] && (!locked[p] || locked[p].left.length > left.length)) locked[p] = { goal: o, left: left };
@@ -1130,7 +1144,7 @@
       var gt = gate(g, o);
       o.t.forEach(function (i, pos) {
         var p = g.lessons[i][2];
-        if (pos >= gt.open) { if (!pages[p] && !locked[p]) locked[p] = { goal: o, week: gt }; return; }
+        if (!gt.ok[pos]) { if (!pages[p] && !locked[p]) locked[p] = { goal: o, week: gt, group: gt.at[pos] }; return; }
         if (!iv(p)) pages[p] = 1;   // only the lessons: section hubs list other courses
       });
       pages[o.href] = 1;
@@ -1242,16 +1256,21 @@
       after.insertAdjacentElement('afterend', t);
       after = t;
     });
-    if (after && J.goals.length) {
+    document.body.classList.add('lvl-strict');
+    /* My courses: the rightmost button in the top bar */
+    var acts = document.querySelector('.topbar-actions');
+    if (acts && J.goals.length) {
       var mc = document.createElement('button');
       mc.type = 'button';
       mc.id = 'lvlCoursesBtn';
-      mc.className = 'tb-link lvl-navcourses';
+      mc.className = 'lvl-coursesbtn';
       mc.dataset.lvl = '';
       mc.setAttribute('aria-haspopup', 'dialog');
-      mc.innerHTML = '<i class="ti ti-books" aria-hidden="true"></i>My courses<span class="lvl-count">' + J.goals.length + '</span>';
+      mc.setAttribute('aria-label', 'My courses (' + J.goals.length + ')');
+      mc.innerHTML = '<i class="ti ti-books" aria-hidden="true"></i><span class="lvl-mc-t">My courses</span><span class="lvl-count" aria-hidden="true">' + J.goals.length + '</span>';
       mc.addEventListener('click', function () { openCourses('lvlCoursesBtn'); });
-      after.insertAdjacentElement('afterend', mc);
+      var burger = acts.querySelector('.nav-toggle');
+      if (burger) acts.insertBefore(mc, burger); else acts.appendChild(mc);
     }
     each('.tb-more-menu .tb-more-label', function (lab) {
       var n = lab.nextElementSibling, any = false;
@@ -1303,6 +1322,7 @@
       Array.prototype.push.apply(global.TF_SITE_INDEX, fullIndex);
     }
     document.body.classList.remove('lvl-blocked');
+    document.body.classList.remove('lvl-strict');
   }
 
   function block(main, lock, g) {
@@ -1327,16 +1347,16 @@
     }
     el.style.setProperty('--c', (lock ? lock.goal : main).colour);
     if (lock && lock.week) {
-      var w = lock.week, wo = lock.goal, todo = [];
+      var w = lock.week, wo = lock.goal, mine = lock.group || w.next, todo = [];
       if (w.left) todo.push('finish its ' + w.left + (w.left === 1 ? ' remaining lesson' : ' remaining lessons'));
       if (!w.qa) todo.push('take its Q&A');
       el.innerHTML =
         '<span class="lvl-block-ico" aria-hidden="true"><i class="ti ti-lock"></i></span>' +
-        '<h1 id="lvlBlockT">' + esc(w.next.label) + ' of ' + esc(wo.name) + ' is locked</h1>' +
-        '<p>One step at a time: it opens once you complete ' + esc(w.wait.label) + ' — ' + esc(todo.join(' and ')) + '.</p>' +
+        '<h1 id="lvlBlockT">' + esc(mine.label) + ' of ' + esc(wo.name) + ' is locked</h1>' +
+        '<p>One step at a time: ' + (mine === w.next ? 'it opens' : 'the weeks open in order, the next one') + ' once you complete ' + esc(w.wait.label) + ' — ' + esc(todo.join(' and ')) + '. Or unlock it now.</p>' +
         '<div class="lvl-block-acts">' +
           '<a class="lvl-start" href="' + esc(ROOT + 'index.html#journey=' + wo.key) + '"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back to ' + esc(w.wait.label) + '</a>' +
-          '<button type="button" class="lvl-link" data-lvl-act="unlock" data-key="' + wo.key + '" data-id="' + w.next.id + '"><i class="ti ti-lock-open" aria-hidden="true"></i> Unlock ' + esc(w.next.label) + ' now</button>' +
+          '<button type="button" class="lvl-link" data-lvl-act="unlock" data-key="' + wo.key + '" data-id="' + mine.id + '"><i class="ti ti-lock-open" aria-hidden="true"></i> Unlock ' + esc(mine.label) + ' now</button>' +
         '</div>';
     } else if (lock) {
       var o = lock.goal, n = lock.left.length, next = g.lessons[lock.left[0]];

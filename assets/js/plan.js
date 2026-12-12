@@ -167,7 +167,12 @@
       '.jr-l.lk label{color:var(--text2)}',
       '.jr-week.lk{border-style:dashed}',
       '.jr-unlock{margin-top:8px;width:100%;justify-content:center}',
-      '.jr-l-unlock{padding-top:8px}',
+      '.jr-l-unlock{padding-top:4px;padding-bottom:10px}',
+      '.jr-wk{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:10px 0 2px;padding:8px 8px 6px;border-top:1px dashed var(--border)}',
+      '.jr-ls > .jr-wk:first-child{margin-top:0;border-top:0}',
+      '.jr-wk b{font-size:13px;color:var(--text)}',
+      '.jr-wk span{font:600 11.5px var(--font-mono,monospace);color:var(--text2)}',
+      '.jr-wk .jr-tag{margin-left:auto}',
       '.jr-l-unlock:hover{background:none}',
       '.jr-weeks-acts{display:flex;flex-wrap:wrap;gap:6px 16px;margin:-8px 0 12px}',
       '.jr-link{display:inline-flex;align-items:center;gap:5px;padding:4px 0;border:0;background:none;cursor:pointer;color:var(--c);font:600 12.5px var(--font-body,inherit)}',
@@ -280,7 +285,9 @@
   function model(L, g, goal) {
     var p = L.planFor(goal.key), s = L.stats(g, goal, p), d = done(), n = s.n;
     var items = s.lessons.map(function (x, i) {
-      return { i: i, key: x[0], title: x[1], href: x[2], done: d.indexOf(x[0]) >= 0, due: p ? s.due(i) : 0 };
+      var due = p ? s.due(i) : 0, from = p ? (i ? s.due(i - 1) + 1 : 1) : 0;
+      return { i: i, key: x[0], title: x[1], href: x[2], done: d.indexOf(x[0]) >= 0, due: due,
+        span: !p ? '' : from < due ? 'days ' + from + '–' + due : 'day ' + due };   // several lessons can share a day on a short timeline
     });
     /* in progress: this week's unfinished lessons (and anything overdue); with
        no timeline, the next three unfinished */
@@ -306,7 +313,7 @@
         var gn = byDay ? it.due : Math.ceil(it.due / 7);
         if (!cur || cur.n !== gn) {
           var from = byDay ? gn : (gn - 1) * 7 + 1, to = byDay ? gn : Math.min(gn * 7, p.days);
-          cur = { id: (byDay ? 'd' : 'w') + gn, n: gn, label: (byDay ? 'Day ' : 'Week ') + gn, items: [],
+          cur = { id: (byDay ? 'd' : 'w') + gn, n: gn, label: (byDay ? 'Day ' : 'Week ') + gn, items: [], span: from === to ? 'day ' + from : 'days ' + from + '–' + to,
             dates: fmt(L.addDays(p.start, from - 1)) + (from !== to ? ' – ' + fmt(L.addDays(p.start, to - 1)) : ''),
             now: s.day >= from && s.day <= to };
           groups.push(cur);
@@ -317,7 +324,7 @@
       mods.forEach(function (m) { groups.push({ id: 'm' + (m.i + 1), n: m.i + 1, label: 'Module ' + (m.i + 1), dates: m.name, items: m.items, now: m.st === 'o' }); });
     }
     var gt = L.gate(g, goal);
-    items.forEach(function (it) { it.locked = it.i >= gt.open; });
+    items.forEach(function (it) { it.locked = !gt.ok[it.i]; });
     groups.forEach(function (gr) {
       gr.have = gr.items.filter(function (x) { return x.done; }).length;
       gr.open = gr.have === gr.items.length;
@@ -384,7 +391,7 @@
     var lockBar = '<p class="jr-weeks-acts">' + (M.gate.all || L.unlocked(goal.key).length
         ? '<button type="button" class="jr-link" data-jr="relock"><i class="ti ti-lock" aria-hidden="true"></i>Lock ' + unit + ' again</button>' : '') +
         (M.gate.all ? '' : '<button type="button" class="jr-link" data-jr="unlockall"><i class="ti ti-lock-open" aria-hidden="true"></i>Unlock all ' + unit + '</button>') + '</p>';
-    var groupOf = {};
+    var groupOf = {}, shownUnlock = false;
     M.groups.forEach(function (gr) { gr.items.forEach(function (it) { groupOf[it.i] = gr; }); });
     var mods = '<section class="jr-card" aria-labelledby="jrMods"><' + h2 + ' class="jr-h" id="jrMods"><i class="ti ti-route" aria-hidden="true"></i>Your roadmap</' + h2 + '>' + lockBar +
       '<ol class="jr-mods">' + M.mods.map(function (m) {
@@ -399,24 +406,32 @@
             '<span class="jr-tag ' + m.st + '">' + WORD[m.st] + '</span>' +
             '<i class="ti ti-chevron-down jr-chev" aria-hidden="true"></i>' +
           '</button>' +
-          '<ul class="jr-ls" id="jrMod' + m.i + '"' + (isOpen ? '' : ' hidden') + '>' + m.items.map(function (it) {
-            return '<li class="jr-l ' + it.st + (it.locked ? ' lk' : '') + '">' +
+          '<ul class="jr-ls" id="jrMod' + m.i + '"' + (isOpen ? '' : ' hidden') + '>' + m.items.map(function (it, k) {
+            var gr = groupOf[it.i], prev = k ? groupOf[m.items[k - 1].i] : null, nextIt = m.items[k + 1];
+            var head = '', foot = '';
+            if (p && gr !== prev) head = weekRow(gr);
+            if (p && gr.locked && (!nextIt || groupOf[nextIt.i] !== gr))
+              foot = '<li class="jr-l jr-l-unlock"><button type="button" class="jr-btn" data-jr="unlock" data-g="' + gr.id + '">' +
+                '<i class="ti ti-lock-open" aria-hidden="true"></i>Unlock ' + esc(gr.label) + '</button></li>';
+            return head + '<li class="jr-l ' + it.st + (it.locked ? ' lk' : '') + '">' +
               '<input type="checkbox" id="jrL' + it.i + '" data-key="' + esc(it.key) + '"' + (it.done ? ' checked' : '') + (it.locked ? ' disabled' : '') + '/>' +
               '<label for="jrL' + it.i + '">' + esc(it.title) + '</label>' +
               (it.st === 't' ? '<span class="jr-tag t">Overdue</span>' : '') +
-              (p ? '<span class="jr-due">day ' + it.due + '</span>' : '') +
+              (p ? '<span class="jr-due">' + it.span + '</span>' : '') +
               (it.locked || ivLocked && it.href.indexOf('interview/') === 0
                 ? '<span class="jr-lockico" title="' + (it.locked ? 'Opens after the week before it and its Q&amp;A' : 'Opens when every other topic is done') + '"><i class="ti ti-lock" aria-hidden="true"></i><span class="jr-sr">' + (it.locked ? 'Locked until the week before it and its Q&amp;A are done' : 'Locked until every other topic is done') + '</span></span>'
                 : '<a href="' + esc(R + it.href) + '" aria-label="Open ' + esc(it.title) + '"><i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>') +
-            '</li>';
+            '</li>' + foot;
           }).join('') +
           (function () {
+            if (p) return '';            // with a timeline every week has its own Unlock
             var lk = m.items.filter(function (it) { return it.locked; });
             if (!lk.length) return '';
-            var last = groupOf[lk[lk.length - 1].i], first = groupOf[lk[0].i];
-            var what = first === last ? first.label : first.label + '–' + last.label.replace(/^\D+/, '');
-            return '<li class="jr-l jr-l-unlock"><button type="button" class="jr-btn" data-jr="unlock" data-g="' + last.id + '">' +
-              '<i class="ti ti-lock-open" aria-hidden="true"></i>Unlock these lessons (' + esc(what) + ')</button></li>';
+            var wk = M.gate.next;          // no timeline: the module itself is the checkpoint
+            if (!wk || shownUnlock || !lk.some(function (it) { return groupOf[it.i].id === wk.id; })) return '';
+            shownUnlock = true;
+            return '<li class="jr-l jr-l-unlock"><button type="button" class="jr-btn" data-jr="unlock" data-g="' + wk.id + '">' +
+              '<i class="ti ti-lock-open" aria-hidden="true"></i>Unlock ' + esc(wk.label) + '</button></li>';
           })() + '</ul></li>';
       }).join('') + '</ol></section>';
 
@@ -480,6 +495,12 @@
     var all = journeys(L, g), t = L.tab();
     for (var i = 0; i < all.length; i++) if (all[i].key === t) return all[i];
     return all[0] || null;
+  }
+  /* a week's title inside a module: Week 6 · days 36–42 · 7 – 13 Jan, and its status */
+  function weekRow(gr) {
+    var tag = gr.locked ? '<span class="jr-tag"><i class="ti ti-lock" aria-hidden="true"></i> Locked</span>'
+      : gr.open ? '<span class="jr-tag d">Done</span>' : gr.now ? '<span class="jr-tag o">This week</span>' : '';
+    return '<li class="jr-wk"><b>' + esc(gr.label) + '</b><span>' + esc(gr.span) + '</span><span>' + esc(gr.dates) + '</span>' + tag + '</li>';
   }
   function stat(cls, label, n, sub) {
     return '<div class="jr-stat"><dt><span class="jr-dot ' + cls + '" aria-hidden="true"></span>' + label + '</dt><dd>' + n +
@@ -596,11 +617,7 @@
       var c = current(); if (!c) return;
       if (a === 'unlockall') L.unlock(c.goal.key, '*');
       else if (a === 'relock') L.unlock(c.goal.key, null);
-      else {   // this week and every locked one before it
-        var ids = [], hit = false;
-        c.M.groups.forEach(function (gr) { if (!hit && gr.locked) ids.push(gr.id); if (gr.id === b.dataset.g) hit = true; });
-        L.unlock(c.goal.key, ids);
-      }
+      else L.unlock(c.goal.key, b.dataset.g);   // just that week
       var card = b.closest('.jr-card'), to = document.getElementById(card && card.querySelector('#jrMods') ? 'jrMods' : 'jrWeeks');   // the section it was clicked in, redrawn
       if (to) { to.setAttribute('tabindex', '-1'); to.focus(); }
     }

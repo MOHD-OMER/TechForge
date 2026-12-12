@@ -30,7 +30,9 @@ Work on `edu`, not yet in a tagged release.
 - **Weeks unlock one at a time.** The next week's lessons stay locked — in the
   checklist and on their pages, with *Week 2 of Data Analyst is locked* — until
   this week's lessons are done and its Q&A is taken. Any week can be opened
-  early with one click (*Unlock Week N now*, on the week and on the lock page),
+  early with one click (*Unlock Week N*, just that week, on the week, at the
+  bottom of each locked week in the roadmap and on the lock page); the roadmap
+  groups lessons under week title rows with day spans,
   or all at once with *Unlock all weeks*; *Lock weeks again* undoes it.
 - **Interview preparation**, unlocked by finishing every lesson: a 12-question
   technical check across the journey and 8 real interview questions from the
@@ -55,7 +57,7 @@ Work on `edu`, not yet in a tagged release.
   page, and the only place other options appear. **Open** one to look around,
   **Add** it to follow alongside, or **Switch** to make it the main goal (the
   two swap, each keeping its timeline). The main goal never changes otherwise.
-- **My courses** — a navbar tab listing every selected career and roadmap with
+- **My courses** — the rightmost button in the top bar, listing every selected career and roadmap with
   its progress and timeline, and **Open**, **Edit** (timeline), **Make main**
   and **Remove** for each. Removing the main one promotes the next.
 - **Choose your course / roadmap.** With no course left (or none chosen), the
