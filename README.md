@@ -290,6 +290,19 @@ shields.
   home page when exploring. Stored in `localStorage` (`tf_combat`), offline,
   keyboard and screen-reader friendly, and calm with reduced motion.
 
+### 📱 On a phone
+
+- **A bottom navigation bar** with five big icons, the same on every page:
+  *Journey · Roadmap · Play · Courses · Progress* on a journey, *Home ·
+  Roadmaps · Play · Search · Progress* when exploring. The top bar's My
+  courses and progress buttons move into it; the desktop keeps its top bar.
+- **The roadmap tree becomes a list:** every phase, step and topic on its own
+  full-width line with big tap targets, the lesson arrows always visible, and
+  opening a branch scrolls to what it holds.
+- **Code Combat** keeps the battle pinned under the top bar while you pick an
+  answer, sizes the arena so the question and all four answers fit below it,
+  and buzzes on a hit or a miss where the phone can.
+
 ### 🔒 Fully offline, no login
 
 There is **no account, no server and no database**. Your level, goal,

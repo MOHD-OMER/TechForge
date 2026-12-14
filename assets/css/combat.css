@@ -24,7 +24,7 @@ html.light .cc-eyebrow{color:var(--blue)}
 .cc-stats small{font-size:12px;color:var(--text2)}
 
 /* the battle */
-.cc-game{border-radius:18px;overflow:hidden;border:1px solid color-mix(in srgb,var(--cyan) 35%,var(--border));background:var(--surface);box-shadow:0 10px 40px rgba(0,0,0,.25);scroll-margin-top:calc(var(--topbar-h,58px) + 12px)}
+.cc-game{border-radius:18px;overflow:hidden;overflow:clip;border:1px solid color-mix(in srgb,var(--cyan) 35%,var(--border));background:var(--surface);box-shadow:0 10px 40px rgba(0,0,0,.25);scroll-margin-top:calc(var(--topbar-h,58px) + 12px)}
 .cc-arena{position:relative;background:#050816;line-height:0}
 .cc-arena canvas{display:block;width:100%}
 .cc-hud{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;line-height:1;font:800 12px var(--font-mono,monospace);color:#fde68a;letter-spacing:1px}
@@ -108,7 +108,26 @@ html.light .cc-m-b:focus-visible{outline-color:var(--blue)}
 .cc-toast.out{opacity:0;transform:translate(-50%,10px)}
 
 @media (max-width:640px){
-  .cc-main{padding-left:14px;padding-right:14px}
+  .cc-main{padding-left:12px;padding-right:12px;padding-top:calc(var(--topbar-h,58px) + 16px)}
+  .cc-head{margin-bottom:16px}
+  .cc-head h1{font-size:30px}
+  .cc-sub{font-size:14px}
+  /* the battle stays in view while you pick an answer */
+  .cc-arena{position:sticky;top:calc(var(--topbar-h,58px) + var(--safe-top,0px));z-index:5;border-bottom:1px solid #1f2d42}
+  .cc-game{border-radius:14px}
+  .cc-big{font-size:21px}
+  .cc-card{padding:12px 20px}
+  .cc-stars i{font-size:24px}
+  .cc-opt{min-height:52px;padding:10px 12px}
+  .cc-opt code{font-size:14px}
+  .cc-btn{min-height:46px;flex:1 1 auto;justify-content:center}
+  .cc-acts{flex-direction:column}
+  .cc-top{gap:10px}
+  .cc-pick{width:100%}
+  .cc-pick select{flex:1;max-width:none;height:44px}
+  .cc-ms{grid-template-columns:1fr}
+  .cc-ach ul{grid-template-columns:1fr 1fr}
+  .cc-toast{bottom:calc(84px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100vw - 24px)}
   .cc-opts{grid-template-columns:1fr}
   .cc-stats{width:100%}
   .cc-stats div{flex:1;min-width:0;padding:8px 10px}

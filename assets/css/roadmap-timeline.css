@@ -449,6 +449,8 @@ body.rt-mode-tree .rt-map, body.rt-mode-tree .rt-pill { display: none; }
 }
 .tt-view .tt-reset { border: 1px solid var(--border2); background: var(--surface); padding: 7px 12px; }
 .tt-hint { text-align: center; margin: 0; font-size: 12.5px; color: var(--text2); }
+.tt-narrow { display: none; }
+@media (max-width: 720px) { .tt-wide { display: none; } .tt-narrow { display: inline; } }
 
 /* The canvas: the page's own surface with a faint dot grid, so it reads as a
    diagram without becoming a different app inside the page. */
@@ -683,4 +685,25 @@ a.tt-leaf:hover .tt-arrow, a.tt-leaf:focus-visible .tt-arrow { width: 12px; opac
   }
   .tt-node { max-width: none; }
   .tt-leaves { max-width: none; }
+
+  /* a list, not a cloud: every item on its own full-width line, the label
+     on the left and its count, arrow and lesson link on the right */
+  .tt-view .tt-zoom { display: none; }               /* the zoom does nothing at this width */
+  .tt-tree { gap: 18px; align-items: stretch; }
+  .tt-row { gap: 8px; flex-direction: column; align-items: stretch; scroll-margin-top: calc(var(--topbar-h, 58px) + 16px); }
+  .tt-r0 { align-items: stretch; }
+  .tt-cell { width: 100%; gap: 8px; }
+  .tt-cell > .tt-node, .tt-cell > .tt-solo { flex: 1; min-width: 0; min-height: 48px; }
+  .tt-node .tt-label { flex: 1; min-width: 0; }
+  .tt-d0 { justify-content: flex-start; padding: 14px 16px; }
+  .tt-d1 { max-width: none; padding: 12px 14px; font-size: 12px; }
+  .tt-node, .tt-solo { padding: 11px 14px; font-size: 14px; }
+  .tt-go { width: 48px; height: 48px; border-radius: 12px; font-size: 18px; }
+  .tt-leaves { padding: 12px 10px; gap: 6px; }
+  .tt-leaf { min-height: 44px; padding: 9px 12px; font-size: 14px; color: var(--text); }
+  .tt-leaf .tt-label { flex: 1; min-width: 0; }
+  .tt-arrow { width: 14px; opacity: .8; }             /* no hover on a phone: show where it leads */
+  .tt-row[data-label]::before { flex: none; font-size: 10.5px; padding: 0 4px 2px; }
+  /* a tap is not a hover: nothing lifts and stays lifted */
+  .tt-node:hover, a.tt-leaf:hover, a.tt-solo:hover, .tt-go:hover { transform: none; }
 }

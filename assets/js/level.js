@@ -493,7 +493,25 @@
       '.lvl-coursesbtn:focus-visible{outline:2px solid var(--green,#34d399);outline-offset:2px}',
       '.lvl-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;font:800 11.5px var(--font-mono,monospace);background:var(--green,#34d399);color:#04110c}',
       '@media (max-width: 1240px){.lvl-mc-t{display:none}.lvl-coursesbtn{padding:0 8px 0 10px;gap:6px}}',
-      '@media (max-width: 640px){body.lvl-strict .topbar-actions > a[href$="dashboard.html"]{display:none !important}}',   /* the journey shows progress; room for My courses */
+      '@media (max-width: 640px){body.lvl-strict .topbar-actions > a[href$="dashboard.html"]{display:none !important}}',
+      '.lvl-bnav{display:none}',
+      '@media (max-width: 720px){' +
+        '.lvl-bnav{position:fixed;left:0;right:0;bottom:0;z-index:950;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--surface,#0b0f17) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--border);box-shadow:0 -8px 24px rgba(0,0,0,.18)}' +
+        '.lvl-bn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 0;border:0;border-radius:14px;background:none;color:var(--text2);text-decoration:none;font:600 11px/1.2 var(--font-body,inherit);cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+        '.lvl-bn-i{position:relative;display:grid;place-items:center;width:52px;height:30px;border-radius:999px;transition:background .18s}' +
+        '.lvl-bn-i i{font-size:22px}' +
+        '.lvl-bn-i b{position:absolute;top:-3px;right:6px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;display:grid;place-items:center;font:800 10px/1 var(--font-mono,monospace);background:var(--green,#34d399);color:#04110c}' +
+        '.lvl-bn[aria-current="page"]{color:var(--text)}' +
+        '.lvl-bn[aria-current="page"] .lvl-bn-i{background:color-mix(in srgb,var(--blue) 22%,transparent);color:var(--blue)}' +
+        '.lvl-bn:active .lvl-bn-i{background:color-mix(in srgb,var(--text3,#888) 18%,transparent)}' +
+        '.lvl-bn:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}' +
+        'body.lvl-has-bnav{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}' +
+        'body.lvl-has-bnav .back-top{bottom:calc(82px + env(safe-area-inset-bottom,0px))}' +
+        'body.lvl-has-bnav .lvl-banner{bottom:calc(78px + env(safe-area-inset-bottom,0px))}' +
+        'body.lvl-has-bnav #lvlCoursesBtn,body.lvl-has-bnav .topbar-actions > a[href$="dashboard.html"]{display:none !important}' +   /* the bar has them */
+      '}',
+      '@media print{.lvl-bnav{display:none !important}}',
+      '@media (prefers-reduced-motion: reduce){.lvl-bn-i{transition:none}}',   /* the journey shows progress; room for My courses */
       '@media (max-width: 640px){.lvl-coursesbtn{height:34px;padding:0 6px 0 8px;margin-left:0}.lvl-coursesbtn i{font-size:18px}.lvl-count{min-width:18px;height:18px;font-size:10px;padding:0 4px}}',
       '.lvl-chip:focus-visible{outline:2px solid var(--c,var(--blue));outline-offset:2px}',
       '.lvl-chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 16%,transparent);border-color:var(--c)}',
@@ -966,6 +984,50 @@
   }
 
   /* ── the navbar buttons ───────────────────────────────────────────── */
+  /* ── bottom navigation (phones) ─────────────────────────────────────
+     Five big icons at the bottom of the screen, the same on every page.
+     On a journey: Journey · Roadmap · Play · Courses · Progress; otherwise
+     Home · Roadmaps · Play · Search · Progress. Desktop keeps the top bar. */
+  function bottomNav(g) {
+    var old = document.getElementById('lvlBnav');
+    if (old) old.remove();
+    if (!document.querySelector('.topbar')) { document.body.classList.remove('lvl-has-bnav'); return; }
+    var here = pagePath(global.location.href) || 'index.html';
+    var goal = g && personal() ? goalOf(g) : null;
+    var n = goal ? [read(GOAL)].concat(extras()).filter(function (k) { return goalOf(g, k); }).length : 0;
+    function link(href, icon, label, on) {
+      return '<a class="lvl-bn" data-lvl href="' + esc(ROOT + href) + '"' + (on ? ' aria-current="page"' : '') + '>' +
+        '<span class="lvl-bn-i" aria-hidden="true"><i class="ti ' + icon + '"></i></span><span>' + esc(label) + '</span></a>';
+    }
+    function btn(id, icon, label, extra, badge) {
+      return '<button type="button" class="lvl-bn" data-lvl id="' + id + '"' + extra + '>' +
+        '<span class="lvl-bn-i" aria-hidden="true"><i class="ti ' + icon + '"></i>' + (badge ? '<b>' + badge + '</b>' : '') + '</span><span>' + esc(label) + '</span></button>';
+    }
+    var items = goal
+      ? link('index.html', 'ti-home', 'Journey', here === 'index.html') +
+        link(goal.href, 'ti-route', 'Roadmap', here === goal.href) +
+        link('code-combat.html', 'ti-rocket', 'Play', here === 'code-combat.html') +
+        btn('lvlBnCourses', 'ti-books', 'Courses', ' aria-haspopup="dialog" aria-label="My courses (' + n + ')"', n) +
+        link('dashboard.html', 'ti-chart-donut', 'Progress', here === 'dashboard.html')
+      : link('index.html', 'ti-home', 'Home', here === 'index.html') +
+        link('roadmaps/index.html', 'ti-route', 'Roadmaps', /^roadmaps\//.test(here)) +
+        link('code-combat.html', 'ti-rocket', 'Play', here === 'code-combat.html') +
+        btn('lvlBnSearch', 'ti-search', 'Search', ' aria-haspopup="dialog"') +
+        link('dashboard.html', 'ti-chart-donut', 'Progress', here === 'dashboard.html');
+    var nav = document.createElement('nav');
+    nav.id = 'lvlBnav';
+    nav.className = 'lvl-bnav';
+    nav.setAttribute('aria-label', 'Quick navigation');
+    nav.dataset.lvl = '';
+    nav.innerHTML = items;
+    document.body.appendChild(nav);
+    document.body.classList.add('lvl-has-bnav');
+    var c = document.getElementById('lvlBnCourses');
+    if (c) c.addEventListener('click', function () { openCourses('lvlBnCourses'); });
+    var sr = document.getElementById('lvlBnSearch');
+    if (sr) sr.addEventListener('click', function () { var t = document.querySelector('.tfs-trigger'); if (t) t.click(); });
+  }
+
   function navButtons() {
     var bar = document.querySelector('.topbar-actions');
     if (!bar) return;
@@ -1467,11 +1529,12 @@
     navButtons();
     var host = ringHost();
     var needGoals = personal() && (!!read(GOAL) || read(ASKED) === '1');
-    if (!needGoals) { if (host) drawRing(host, null); highlight(null); announce(); }
+    if (!needGoals) { if (host) drawRing(host, null); highlight(null); bottomNav(null); announce(); }
     else withGoals(function (g) {
       clear();
       unstrict();
       if (!strict(g)) { if (host) drawRing(host, g); highlight(g); }   // a goal that no longer exists
+      bottomNav(g);
       announce();
     });
   }

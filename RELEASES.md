@@ -9,6 +9,12 @@ All notable changes to TechForge. Full tagged releases live on
 
 Work on `edu`, not yet in a tagged release.
 
+- **Built for phones.** A bottom navigation bar on phones (Journey · Roadmap ·
+  Play · Courses · Progress, or Home · Roadmaps · Play · Search · Progress when
+  exploring); the roadmap tree as a full-width list with big tap targets that
+  scrolls to the branch you open; Code Combat's arena pinned in view with the
+  answers fitting under it, and a buzz on hits and misses.
+
 - **Code Combat** (`code-combat.html`). A space battle played with the
   lessons' own quiz questions — no new content: each mission is a lesson of
   your course, in journey order and only from opened weeks; each enemy one of

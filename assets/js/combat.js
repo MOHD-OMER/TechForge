@@ -243,6 +243,7 @@
       if (M.combo >= 5) award(d, 'combo5');
       save(d);
       say('Hit! Enemy destroyed. Plus ' + pts + ' points.');
+      buzz(30);
       arena.fire(pts, function () { M.at++; hud(); next(); });
       document.getElementById('ccScore').textContent = d.score;
       var bc = document.querySelectorAll('.cc-stats dd')[1]; if (bc) bc.textContent = d.best;
@@ -250,6 +251,7 @@
       M.combo = 0; M.misses++; M.hull--; M.at++;   // that enemy escapes; the next one comes in
       var right = q.opts.filter(function (x) { return x.ok; })[0];
       say('Missed. The right answer was: ' + right.t + '. Shield ' + M.hull + ' of ' + HULL + ' left.');
+      buzz([60, 50, 60]);
       arena.hit(function () {
         arena.escape();
         hud();
@@ -357,6 +359,8 @@
     c.textContent = M && M.combo > 1 ? 'COMBO ×' + M.combo : '';
   }
 
+  /* a short buzz on phones that can: a hit, or two for a miss */
+  function buzz(p) { if (!reduce && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
   function say(t) { var l = document.getElementById('ccLive'); if (l) { l.textContent = ''; setTimeout(function () { l.textContent = t; }, 30); } }
 
   /* ── the arena (canvas) ──────────────────────────────────────────────── */
@@ -369,7 +373,8 @@
       if (!cv) return;
       var r = cv.parentNode.getBoundingClientRect();
       dpr = Math.min(global.devicePixelRatio || 1, 2);
-      W = Math.max(280, r.width); H = Math.max(200, Math.min(320, Math.round(W * 0.42)));
+      W = Math.max(280, r.width);
+      H = W < 640 ? Math.round(Math.min(220, Math.max(170, W * 0.5))) : Math.max(200, Math.min(320, Math.round(W * 0.42)));   // a phone keeps it short so the answers fit under it
       cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       you.x = Math.max(60, W * 0.14); you.y = H * 0.55;
