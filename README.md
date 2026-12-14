@@ -6,25 +6,40 @@
 
 ### Computer science, end to end — free, open source, and built to be understood.
 
-*Guided roadmaps where every node opens a real lesson.*
+*Guided roadmaps where every node opens a real lesson — a course that plans itself around you, and a space game played with your own quiz questions.*
 
 [![Live site](https://img.shields.io/badge/▶_live-techforge--dev.vercel.app-4d9ef7?style=for-the-badge)](https://techforge-dev.vercel.app)
 
-[![Version](https://img.shields.io/badge/version-3.2.0-22c55e?style=flat-square)](RELEASES.md)
+[![Play Code Combat](https://img.shields.io/badge/🎮_play-Code_Combat-a78bfa?style=for-the-badge)](https://techforge-dev.vercel.app/code-combat.html)
+
+[![Version](https://img.shields.io/badge/version-3.4.0-22c55e?style=flat-square)](RELEASES.md)
 [![License](https://img.shields.io/badge/license-MIT-8da0bb?style=flat-square)](LICENSE)
-[![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-22d3ee?style=flat-square)](#architecture)
-[![WCAG 2.1 AA](https://img.shields.io/badge/WCAG%202.1%20AA-enforced%20in%20CI-a78bfa?style=flat-square)](#verification)
-[![No backend](https://img.shields.io/badge/backend-none-f59e0b?style=flat-square)](#architecture)
-[![PWA](https://img.shields.io/badge/PWA-offline%20ready-ec4899?style=flat-square)](#running-it-locally)
+[![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-22d3ee?style=flat-square)](#️-architecture)
+[![WCAG 2.1 AA](https://img.shields.io/badge/WCAG%202.1%20AA-enforced%20in%20CI-a78bfa?style=flat-square)](#-verification)
+[![No backend](https://img.shields.io/badge/backend-none-f59e0b?style=flat-square)](#️-architecture)
+[![PWA](https://img.shields.io/badge/PWA-offline%20ready-ec4899?style=flat-square)](#-running-it-locally)
+[![No login](https://img.shields.io/badge/login-none%20needed-10b981?style=flat-square)](#-fully-offline-no-login)
+[![Mobile](https://img.shields.io/badge/phones-bottom%20nav%20%2B%20flowcharts-f472b6?style=flat-square)](#-on-a-phone)
 
 **[Explore the site](https://techforge-dev.vercel.app)** ·
 **[Roadmaps](roadmaps/index.html)** ·
 **[What's new](RELEASES.md)** ·
-**[Contribute](#contributing)**
+**[Contribute](#-contributing)**
 
 <br />
 
 <img src=".github/readme/home-dark.png" alt="The TechForge home page: Understand it. Don't memorize it." width="100%" />
+
+</div>
+
+> [!TIP]
+> **New in v3.4** — 🔊 sound and music in Code Combat · 💖 an **Interested**
+> list for explorers · 📱 phone roadmaps drawn as real, connected flowcharts.
+> [See everything that changed →](RELEASES.md)
+
+<div align="center">
+
+**[Why](#-why-techforge)** · **[Roadmaps](#️-roadmaps-as-a-tree)** · **[Your journey](#-your-journey)** · **[Code Combat](#-code-combat)** · **[Phones](#-on-a-phone)** · **[Tracks](#-tracks)** · **[Run it](#-running-it-locally)** · **[Architecture](#️-architecture)**
 
 </div>
 
@@ -83,7 +98,45 @@ Dark and light themes, keyboard navigation, reduced motion respected.
 
 </td>
 </tr>
+<tr>
+<td width="33%" valign="top">
+
+### 🎮 Learn by playing
+A space battle made from your lessons' own quiz questions. The right answer
+fires the rocket — with explosions, combos, stars, achievements and sound.
+
+</td>
+<td width="33%" valign="top">
+
+### 💖 Explore freely
+No goals, no tracking — just every course and career in one place. Heart the
+ones you like and they wait for you on your **Interested** list.
+
+</td>
+<td width="33%" valign="top">
+
+### 📱 Built for phones
+A thumb-friendly bottom bar, roadmaps that stay real flowcharts on a narrow
+screen, and a game arena that stays pinned while you answer.
+
+</td>
+</tr>
 </table>
+
+### How it works
+
+```mermaid
+flowchart LR
+    A([👋 First visit]) --> B{How do you<br/>want to learn?}
+    B -->|✨ Personalize| C[Pick level, goal<br/>and days]
+    C --> D[🗺️ Your journey<br/>week by week]
+    D --> E[📝 Weekly Q&A]
+    E --> F[🎯 Interview prep]
+    B -->|🌍 Explore as it is| G[📚 Every course<br/>and career]
+    G --> H[💖 Interested list]
+    D -.-> P[🎮 Code Combat]
+    G -.-> P
+```
 
 <!-- stats:start -->
 | | |
@@ -117,7 +170,7 @@ fits your screen.
 </td>
 <td width="38%" valign="top" align="center">
 
-<img src=".github/readme/roadmap-tree-mobile.png" alt="The Backend Developer roadmap tree on a phone" width="62%" />
+<img src=".github/readme/roadmap-tree-mobile.png" alt="The Python roadmap on a phone as a top-down flowchart, with Foundations and Variables and Data Types open" width="62%" />
 
 </td>
 </tr>
@@ -129,7 +182,7 @@ fits your screen.
 | 🖱️ **Alive to the touch** | Ripple on press, glow on hover, a pop when a node opens, connectors that trace themselves in |
 | 💬 **Context on hover** | Each step and phase shows its summary, and the line leading into it lights up |
 | ↗️ **One click to learn** | The arrow beside any step opens its lesson; topics link straight to their section |
-| 📱 **Made for phones** | Rows wrap into labelled blocks instead of connectors |
+| 📱 **Made for phones** | The tree runs top to bottom as a connected flowchart, each branch opening under its node |
 | 🕰️ **Timeline too** | Prefer a straight route? Switch to the step-by-step timeline — your choice is remembered |
 
 All motion is dropped for anyone who has set `prefers-reduced-motion`.
@@ -274,10 +327,18 @@ bar (and the phone's bottom bar) has:
   to each roadmap. Kept in `localStorage` (`tf_interested`).
 - **Play**: Code Combat, with any course you pick.
 
+<div align="center">
+<img src=".github/readme/interested-dark.png" alt="The Interested page: Python, Data Analyst and DSA under Your picks, then every course and career with a heart to pick it" width="100%" />
+</div>
+
 Before you choose (no goal yet), the home page shows a **progress ring** for
 every lesson on the site, with a button to personalise.
 
 ### 🎮 Code Combat
+
+<div align="center">
+<img src=".github/readme/code-combat-dark.png" alt="Code Combat: a cyan ship facing a yellow enemy in a starfield, with score, combo and missions above and the mute, volume and music controls on the right" width="100%" />
+</div>
 
 [`code-combat.html`](code-combat.html) turns a course's lesson quizzes into a
 space battle. **Nothing new is written for it** — every mission is one of the
