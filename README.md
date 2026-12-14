@@ -88,7 +88,7 @@ Dark and light themes, keyboard navigation, reduced motion respected.
 <!-- stats:start -->
 | | |
 |---|---|
-| Lessons | **335** pages, every one hand-written |
+| Lessons | **336** pages, every one hand-written |
 | Roadmaps | **32** — 14 topic, 18 career paths |
 | Interview questions | **433** across 13 banks |
 | Tracks | **16** |
@@ -268,10 +268,33 @@ When you explore as it is (or have no goal yet), the home page shows a
 **progress ring** in its top-right corner for every lesson on the site, with a
 button to personalise.
 
+### 🎮 Code Combat
+
+[`code-combat.html`](code-combat.html) turns a course's lesson quizzes into a
+space battle. **Nothing new is written for it** — every mission is one of the
+course's lessons, in the journey's order, and every enemy is one of that
+lesson's own quiz questions (from `assets/js/learn/`). The answers are your
+weapons: click one or press **1–4**. The right one fires a rocket and the
+enemy explodes; a wrong one lets it hit your shield, shows the right answer
+and the enemy escapes. Five enemies a mission, the last one a boss, three
+shields.
+
+- **Your course only.** On a journey it plays your course (or an added one),
+  and only the lessons of weeks you have opened — the rest say *Opens with
+  Week N of your journey*. Exploring, you can pick any course.
+- **Score, combo and stars.** +100 a hit plus a combo bonus, and 1–3 stars a
+  mission by how many hits you took; your best stars are kept.
+- **Achievements:** First strike, Combo ×5, Flawless, Close call, Sector sweep
+  and Ace pilot.
+- Reached from the **Code Combat** card on your journey page, and from the
+  home page when exploring. Stored in `localStorage` (`tf_combat`), offline,
+  keyboard and screen-reader friendly, and calm with reduced motion.
+
 ### 🔒 Fully offline, no login
 
 There is **no account, no server and no database**. Your level, goal,
-timeline, added goals, active days, progress and Q&A and interview scores are
+timeline, added goals, active days, progress, Q&A and interview scores and Code
+Combat scores are
 all stored in `localStorage` on your device, so everything works offline and
 never leaves your browser. The dashboard's **Export JSON** backs all of it up.
 The summaries and questions come from the lessons themselves: `npm run
@@ -362,8 +385,8 @@ Three constraints shape everything:
 <!-- structure:start -->
 | Path | Contents |
 |---|---|
-| `assets/css/` | Design system and per-section styles — 10 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 13 files |
+| `assets/css/` | Design system and per-section styles — 11 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 14 files |
 | `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 13 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |

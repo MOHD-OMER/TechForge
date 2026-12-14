@@ -9,6 +9,15 @@ All notable changes to TechForge. Full tagged releases live on
 
 Work on `edu`, not yet in a tagged release.
 
+- **Code Combat** (`code-combat.html`). A space battle played with the
+  lessons' own quiz questions — no new content: each mission is a lesson of
+  your course, in journey order and only from opened weeks; each enemy one of
+  its questions; the right answer (click or 1–4) fires a rocket, a wrong one
+  costs a shield, shows the right answer and the enemy escapes. Score, combo,
+  1–3 stars per mission, six achievements, a mission map, and a Code Combat
+  card on the journey page (plus a home-page link when exploring). Offline,
+  stored in `tf_combat`.
+
 - **Two ways in.** The first visit to the home page asks how you want to
   learn: **Personalize your roadmap** or **Explore as it is**. Exploring leaves
   the site exactly as it always worked. The 🎓 button in the navbar switches

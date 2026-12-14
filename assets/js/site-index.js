@@ -340,6 +340,18 @@
     "depth": "guide"
   },
   {
+    "id": "home/code-combat",
+    "title": "Code Combat",
+    "desc": "Code Combat: a space battle played with the quiz questions from your TechForge lessons. The right answer fires the rocke",
+    "icon": "📄",
+    "section": "home",
+    "sectionKey": "home",
+    "href": "code-combat.html",
+    "path": "code-combat.html",
+    "topic": null,
+    "depth": "page"
+  },
+  {
     "id": "programming/basics",
     "title": "C++ Basics — Types, auto &amp; References | TechForge",
     "desc": "C++ Basics — Types, auto &amp; References | TechForge",

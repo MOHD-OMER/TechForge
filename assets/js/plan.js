@@ -120,6 +120,17 @@
       '[data-st="on"],[data-st="ahead"],[data-st="done"]{--st:var(--green)}',
       '[data-st="behind"],[data-st="late"]{--st:var(--amber)}',
       '.jr-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
+      '.jr-game{display:flex;align-items:center;gap:16px;padding:16px 20px;border-radius:16px;text-decoration:none;color:#e2e8f4;border:1px solid rgba(34,211,238,.45);background:radial-gradient(circle at 85% 20%,rgba(167,139,250,.28),transparent 55%),linear-gradient(120deg,#050816,#0b1a33);box-shadow:0 8px 30px rgba(34,211,238,.12);transition:transform .15s,box-shadow .15s}',
+      '.jr-game:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(34,211,238,.22)}',
+      '.jr-game:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}',
+      'html.light .jr-game:focus-visible{outline-color:var(--blue)}',
+      '.jr-game-ico{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#050816;font-size:28px}',
+      '.jr-game-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}',
+      '.jr-game-t b{font-size:17px;color:#fff}',
+      '.jr-game-t span{font-size:13.5px;color:#b6c3d9}',
+      '.jr-game-go{flex:none;display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:12px;background:linear-gradient(135deg,#22d3ee,#4d9ef7);color:#04111f;font-weight:700;font-size:14px}',
+      '@media (max-width:640px){.jr-game{flex-wrap:wrap;gap:12px;padding:14px}.jr-game-ico{width:42px;height:42px;font-size:22px}.jr-game-go{width:100%;justify-content:center}}',
+      '@media (prefers-reduced-motion:reduce){.jr-game{transition:none}.jr-game:hover{transform:none}}',
       '.jr-go{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:10px 18px;border-radius:99px;border:0;cursor:pointer;background:var(--c);color:var(--bg,#030508);font:700 13.5px var(--font-body,inherit);text-decoration:none}',
       '.jr-go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.jr-go:hover{filter:brightness(1.08)}',
@@ -387,6 +398,12 @@
       '<div class="jr-stat"><dt><i class="ti ti-stack-2" aria-hidden="true"></i>Modules done</dt><dd>' +
         M.mods.filter(function (m) { return m.st === 'd'; }).length + '<small>/ ' + M.mods.length + '</small></dd></div></dl>';
 
+    /* Code Combat: this course's lesson quizzes as a space battle */
+    var game = '<a class="jr-game" href="' + esc(L.root + 'code-combat.html#g=' + encodeURIComponent(goal.key)) + '">' +
+      '<span class="jr-game-ico" aria-hidden="true"><i class="ti ti-rocket"></i></span>' +
+      '<span class="jr-game-t"><b>Code Combat</b><span>Practise ' + esc(goal.name) + ' as a space battle — your lessons\' own quiz questions, the right answer fires the rocket.</span></span>' +
+      '<span class="jr-game-go">Play <i class="ti ti-arrow-right" aria-hidden="true"></i></span></a>';
+
     var unit = p ? (p.days <= 14 ? 'days' : 'weeks') : 'modules';
     var lockBar = '<p class="jr-weeks-acts">' + (M.gate.all || L.unlocked(goal.key).length
         ? '<button type="button" class="jr-link" data-jr="relock"><i class="ti ti-lock" aria-hidden="true"></i>Lock ' + unit + ' again</button>' : '') +
@@ -485,7 +502,7 @@
     }).join('') + '</div>';
     var selIdx = all.map(function (o) { return o.key; }).indexOf(goal.key);
     host.innerHTML = '<div class="jr" style="--c:' + goal.colour + '">' + tabs +
-      '<div class="jr" id="jrPanel"' + (tabs ? ' role="tabpanel" aria-labelledby="jrTab' + selIdx + '"' : '') + '>' + hero + over + mods + weeks + iv + '</div></div>';
+      '<div class="jr" id="jrPanel"' + (tabs ? ' role="tabpanel" aria-labelledby="jrTab' + selIdx + '"' : '') + '>' + hero + over + game + mods + weeks + iv + '</div></div>';
   }
   function journeys(L, g) {
     return [L.goal()].concat(L.extras()).map(function (k) { return L.goalOf(g, k); }).filter(Boolean);
