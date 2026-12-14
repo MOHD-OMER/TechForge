@@ -522,7 +522,8 @@ Full notes in **[RELEASES.md](RELEASES.md)**.
 
 | Version | Highlight |
 |---|---|
-| **v3.3.0** | The site becomes your course, week by week — plus Code Combat and a phone-first layout |
+| **v3.4.0** | Explore without tracking, an Interested list, a phone flowchart and sound in Code Combat |
+| v3.3.0 | The site becomes your course, week by week — plus Code Combat and a phone-first layout |
 | v3.2.0 | Every roadmap becomes a clickable tree that always fits the screen |
 | v3.1.1 | The README and the social card, generated from the repository |
 | v3.1.0 | Every roadmap node opens a written lesson — 221 placeholders, now zero |

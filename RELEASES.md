@@ -5,9 +5,9 @@ All notable changes to TechForge. Full tagged releases live on
 
 ---
 
-## Unreleased
+## v3.4.0 — Explore freely, a phone flowchart and game sound
 
-Work on `edu`, not yet in a tagged release.
+**2026-12-14** · explore mode, phone roadmaps and Code Combat audio
 
 - **Explore as it is, without tracking.** Exploring no longer shows the
   progress ring, the progress button or any goal. It adds **Interested**
