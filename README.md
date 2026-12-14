@@ -88,7 +88,7 @@ Dark and light themes, keyboard navigation, reduced motion respected.
 <!-- stats:start -->
 | | |
 |---|---|
-| Lessons | **336** pages, every one hand-written |
+| Lessons | **337** pages, every one hand-written |
 | Roadmaps | **32** — 14 topic, 18 career paths |
 | Interview questions | **433** across 13 banks |
 | Tracks | **16** |
@@ -143,7 +143,7 @@ Personalisation is optional. The first visit to the home page offers two ways in
 | | What you get |
 |---|---|
 | ✨ **Personalize your roadmap** | The whole site becomes one career or roadmap: its modules, a plan over the days you choose, weekly Q&A and interview prep |
-| 🌍 **Explore as it is** | Every course, career and roadmap, exactly as the site has always worked |
+| 🌍 **Explore as it is** | Every course, career and roadmap, with no goals or tracking — plus an Interested list and Play |
 
 Switch any time from the 🎓 button in the navbar.
 
@@ -262,11 +262,20 @@ course first*, and *Explore everything as it is* switches to the full site.
 
 *Add a course or roadmap* at the bottom opens Explore.
 
-### 🎯 Your progress, top right
+### 🌍 Exploring as it is
 
-When you explore as it is (or have no goal yet), the home page shows a
-**progress ring** in its top-right corner for every lesson on the site, with a
-button to personalise.
+Choosing **Explore as it is** keeps the site free of personal tracking: no
+goal, no timeline, no progress ring and no progress button. Instead the top
+bar (and the phone's bottom bar) has:
+
+- **Interested** ([`interested.html`](interested.html)): every course and
+  career roadmap in one list, filterable by type and name. Tap the ♡ on the
+  ones you want and they wait at the top under *Your picks*, linking straight
+  to each roadmap. Kept in `localStorage` (`tf_interested`).
+- **Play**: Code Combat, with any course you pick.
+
+Before you choose (no goal yet), the home page shows a **progress ring** for
+every lesson on the site, with a button to personalise.
 
 ### 🎮 Code Combat
 
@@ -289,16 +298,26 @@ shields.
 - Reached from the **Code Combat** card on your journey page, and from the
   home page when exploring. Stored in `localStorage` (`tf_combat`), offline,
   keyboard and screen-reader friendly, and calm with reduced motion.
+- **Sound:** a rocket whoosh, explosions (bigger for the boss), a laser and a
+  thud when you are hit, a chime for achievements, a fanfare for a cleared
+  mission and a falling phrase for a lost one, over a soft space-synth loop
+  that plays only during a mission. Every sound is synthesised with the Web
+  Audio API — no audio files, so it works offline. **Mute**, **volume** and
+  **music** controls sit above the arena and are remembered
+  (`tf_combat_audio`).
 
 ### 📱 On a phone
 
 - **A bottom navigation bar** with five big icons, the same on every page:
   *Journey · Roadmap · Play · Courses · Progress* on a journey, *Home ·
-  Roadmaps · Play · Search · Progress* when exploring. The top bar's My
+  Roadmaps · Play · Interested · Search* when exploring. The top bar's My
   courses and progress buttons move into it; the desktop keeps its top bar.
-- **The roadmap tree becomes a list:** every phase, step and topic on its own
-  full-width line with big tap targets, the lesson arrows always visible, and
-  opening a branch scrolls to what it holds.
+- **The roadmap stays a flowchart, turned to run down the screen:** the root
+  at the top, a trunk line down from every open node and a branch line into
+  each child, so phases, steps and topics stay visibly connected. Opening a
+  node grows its children right under it, indented, the lesson arrows are
+  always visible, nothing scrolls sideways, and a wide screen goes back to
+  the side-by-side rows.
 - **Code Combat** keeps the battle pinned under the top bar while you pick an
   answer, sizes the arena so the question and all four answers fit below it,
   and buzzes on a hit or a miss where the phone can.
@@ -398,8 +417,8 @@ Three constraints shape everything:
 <!-- structure:start -->
 | Path | Contents |
 |---|---|
-| `assets/css/` | Design system and per-section styles — 11 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 14 files |
+| `assets/css/` | Design system and per-section styles — 12 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 15 files |
 | `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 13 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |

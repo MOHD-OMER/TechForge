@@ -1852,6 +1852,18 @@
     "depth": "guide"
   },
   {
+    "id": "home/interested",
+    "title": "Interested",
+    "desc": "Every TechForge course and career roadmap in one place. Mark the ones you are interested in.",
+    "icon": "📄",
+    "section": "home",
+    "sectionKey": "home",
+    "href": "interested.html",
+    "path": "interested.html",
+    "topic": null,
+    "depth": "page"
+  },
+  {
     "id": "interview/aiml-interview",
     "title": "AI/ML Interview Q&amp;A",
     "desc": "AI/ML Interview Q&amp;A",

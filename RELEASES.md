@@ -5,6 +5,27 @@ All notable changes to TechForge. Full tagged releases live on
 
 ---
 
+## Unreleased
+
+Work on `edu`, not yet in a tagged release.
+
+- **Explore as it is, without tracking.** Exploring no longer shows the
+  progress ring, the progress button or any goal. It adds **Interested**
+  (`interested.html`): every course and career roadmap, filterable, with a ♡
+  to keep the ones you like at the top (`tf_interested`). **Play** (Code
+  Combat) is in the top bar and the phone's bottom bar
+  (*Home · Roadmaps · Play · Interested · Search*).
+- **The phone roadmap is a flowchart again.** Instead of a list, the tree runs
+  top to bottom: a trunk from every open node and a branch into each child,
+  each branch opening right under its node.
+- **Code Combat sound.** Rocket, explosion, laser, hit, achievement, win and
+  lose effects and a soft background loop during missions, all synthesised
+  with Web Audio (no files, offline), with mute, volume and music controls
+  that are remembered (`tf_combat_audio`). The phone arena is a little
+  shorter so the answers fit under it.
+
+---
+
 ## v3.3.0 — Your journey, Code Combat and phones
 
 **2026-12-14** · personalised journey, a practice game, and a phone-first layout

@@ -109,7 +109,10 @@ html.light .cc-m-b:focus-visible{outline-color:var(--blue)}
 
 @media (max-width:640px){
   .cc-main{padding-left:12px;padding-right:12px;padding-top:calc(var(--topbar-h,58px) + 16px)}
-  .cc-head{margin-bottom:16px}
+  .cc-head{margin-bottom:12px}
+  .cc-kicker{margin-bottom:6px}
+  .cc-code{margin-bottom:10px;padding:10px 12px}
+  .cc-opts{gap:8px}
   .cc-head h1{font-size:30px}
   .cc-sub{font-size:14px}
   /* the battle stays in view while you pick an answer */
@@ -139,3 +142,15 @@ html.light .cc-m-b:focus-visible{outline-color:var(--blue)}
   .cc-opt{transition:none}
   .cc-opt:hover:not(:disabled){transform:none}
 }
+
+/* sound: mute, volume and music */
+.cc-audio{display:flex;align-items:center;gap:6px;padding:4px;border-radius:12px;border:1px solid var(--border);background:var(--surface)}
+.cc-snd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;border:0;background:none;color:var(--text);font-size:19px;cursor:pointer}
+.cc-snd[aria-pressed="true"][data-snd="music"]{color:var(--gc,var(--blue));background:color-mix(in srgb,var(--gc,var(--blue)) 14%,transparent)}
+.cc-snd[aria-pressed="true"][data-snd="mute"]{color:var(--red,#f87171)}
+html.light .cc-snd[aria-pressed="true"]{color:var(--text)}
+.cc-snd:hover{background:var(--surface2,var(--surface))}
+.cc-snd:focus-visible,.cc-vol input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cc-vol{display:flex;align-items:center}
+.cc-vol input{width:96px;accent-color:var(--gc,var(--blue));cursor:pointer}
+@media (max-width:640px){.cc-audio{align-self:stretch;justify-content:space-between}.cc-vol{flex:1}.cc-vol input{width:100%}}

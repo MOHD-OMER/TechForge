@@ -666,44 +666,33 @@ a.tt-leaf:hover .tt-arrow, a.tt-leaf:focus-visible .tt-arrow { width: 12px; opac
   .tt-tip { transition: none; }
 }
 
-/* phones: the rows wrap and stack, and each row's label carries the
-   structure the lines carry on a wide screen */
+/* phones: the same tree, run top to bottom. assets/js/roadmap-timeline.js
+   moves each open node's row in right under it, and draws a trunk from the
+   node and a branch into every child — the flowchart, turned to fit a phone. */
 @media (max-width: 720px) {
-  .tt-stage { padding: 18px 12px 20px; overflow-x: hidden; }
-  .tt-tree { width: auto; min-width: 0; gap: 40px; }
-  .tt-lines { display: none; }
-  .tt-row { flex-wrap: wrap; width: 100%; }
-  /* each row names what it holds, standing in for the lines */
-  .tt-row[data-label]::before {
-    content: attr(data-label); flex: 0 0 100%;
-    font: 700 9.5px/1.5 var(--font-mono); letter-spacing: 1.2px; text-transform: uppercase;
-    color: var(--c, var(--text3));
+  .tt-view .tt-zoom { display: none; }               /* it always fits: no zoom */
+  .tt-stage { padding: 16px 12px 18px; overflow-x: hidden; }
+  .tt-tree { width: auto; min-width: 0; gap: 0; align-items: stretch; }
+  .tt-vert .tt-row {
+    flex-direction: column; flex-wrap: nowrap; align-items: flex-start;
+    gap: 9px; width: 100%; padding: 0; border: 0; background: none;
+    scroll-margin-top: calc(var(--topbar-h, 58px) + 16px);
   }
-  .tt-row:not(.tt-r0) {
-    padding: 12px 8px 8px; border-radius: 14px;
-    border: 1px dashed color-mix(in srgb, var(--c, var(--border2)) 40%, var(--border));
-  }
-  .tt-node { max-width: none; }
-  .tt-leaves { max-width: none; }
+  .tt-vert .tt-row .tt-row { padding: 9px 0 3px 26px; }   /* a child row: indented, its trunk in the indent */
+  .tt-vert .tt-row[data-label]::before { content: none; }
+  .tt-vert .tt-cell { max-width: 100%; gap: 6px; }
+  .tt-vert .tt-r0 > .tt-cell > .tt-node { min-height: 46px; }
 
-  /* a list, not a cloud: every item on its own full-width line, the label
-     on the left and its count, arrow and lesson link on the right */
-  .tt-view .tt-zoom { display: none; }               /* the zoom does nothing at this width */
-  .tt-tree { gap: 18px; align-items: stretch; }
-  .tt-row { gap: 8px; flex-direction: column; align-items: stretch; scroll-margin-top: calc(var(--topbar-h, 58px) + 16px); }
-  .tt-r0 { align-items: stretch; }
-  .tt-cell { width: 100%; gap: 8px; }
-  .tt-cell > .tt-node, .tt-cell > .tt-solo { flex: 1; min-width: 0; min-height: 48px; }
-  .tt-node .tt-label { flex: 1; min-width: 0; }
-  .tt-d0 { justify-content: flex-start; padding: 14px 16px; }
-  .tt-d1 { max-width: none; padding: 12px 14px; font-size: 12px; }
-  .tt-node, .tt-solo { padding: 11px 14px; font-size: 14px; }
-  .tt-go { width: 48px; height: 48px; border-radius: 12px; font-size: 18px; }
-  .tt-leaves { padding: 12px 10px; gap: 6px; }
-  .tt-leaf { min-height: 44px; padding: 9px 12px; font-size: 14px; color: var(--text); }
-  .tt-leaf .tt-label { flex: 1; min-width: 0; }
-  .tt-arrow { width: 14px; opacity: .8; }             /* no hover on a phone: show where it leads */
-  .tt-row[data-label]::before { flex: none; font-size: 10.5px; padding: 0 4px 2px; }
+  /* compact nodes, still easy to tap */
+  .tt-node, .tt-solo { max-width: calc(100vw - 110px); min-height: 40px; padding: 8px 11px; font-size: 13.5px; }
+  .tt-node .tt-label { min-width: 0; }
+  .tt-d0 { padding: 11px 16px; font-size: 13px; }
+  .tt-d1 { padding: 9px 12px; font-size: 11.5px; max-width: none; }
+  .tt-go { width: 40px; height: 40px; border-radius: 10px; }
+  .tt-vert .tt-leaves { max-width: none; border-radius: 0; box-shadow: none; }
+  .tt-leaf { min-height: 38px; padding: 7px 11px; font-size: 13.5px; max-width: calc(100vw - 130px); }
+  .tt-arrow { width: 13px; opacity: .8; }             /* no hover on a phone: show where it leads */
   /* a tap is not a hover: nothing lifts and stays lifted */
   .tt-node:hover, a.tt-leaf:hover, a.tt-solo:hover, .tt-go:hover { transform: none; }
+}
 }
