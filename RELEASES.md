@@ -5,9 +5,9 @@ All notable changes to TechForge. Full tagged releases live on
 
 ---
 
-## Unreleased — Your journey
+## v3.3.0 — Your journey, Code Combat and phones
 
-Work on `edu`, not yet in a tagged release.
+**2026-12-14** · personalised journey, a practice game, and a phone-first layout
 
 - **Built for phones.** A bottom navigation bar on phones (Journey · Roadmap ·
   Play · Courses · Progress, or Home · Roadmaps · Play · Search · Progress when
