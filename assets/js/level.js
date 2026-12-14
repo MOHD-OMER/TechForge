@@ -495,6 +495,11 @@
       '@media (max-width: 1240px){.lvl-mc-t{display:none}.lvl-coursesbtn{padding:0 8px 0 10px;gap:6px}}',
       '@media (max-width: 640px){body.lvl-strict .topbar-actions > a[href$="dashboard.html"]{display:none !important}}',
       '.lvl-bnav{display:none}',
+      'body.lvl-explore .topbar-actions > a[href$="dashboard.html"]{display:none !important}',   /* exploring: no progress tracker */
+      '.lvl-exbtn{text-decoration:none}',
+      '.lvl-exbtn[aria-current="page"]{background:color-mix(in srgb,var(--blue) 24%,transparent)}',
+      '@media (max-width: 1100px){.lvl-exbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.lvl-exbtn{width:34px;padding:0;justify-content:center}}',
+      '@media (max-width: 720px){.lvl-exbtn{display:none !important}}',   /* phones: the bottom bar has them */
       '@media (max-width: 720px){' +
         '.lvl-bnav{position:fixed;left:0;right:0;bottom:0;z-index:950;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--surface,#0b0f17) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--border);box-shadow:0 -8px 24px rgba(0,0,0,.18)}' +
         '.lvl-bn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 0;border:0;border-radius:14px;background:none;color:var(--text2);text-decoration:none;font:600 11px/1.2 var(--font-body,inherit);cursor:pointer;-webkit-tap-highlight-color:transparent}' +
@@ -1012,8 +1017,9 @@
       : link('index.html', 'ti-home', 'Home', here === 'index.html') +
         link('roadmaps/index.html', 'ti-route', 'Roadmaps', /^roadmaps\//.test(here)) +
         link('code-combat.html', 'ti-rocket', 'Play', here === 'code-combat.html') +
-        btn('lvlBnSearch', 'ti-search', 'Search', ' aria-haspopup="dialog"') +
-        link('dashboard.html', 'ti-chart-donut', 'Progress', here === 'dashboard.html');
+        (mode() === 'explore'
+          ? link('interested.html', 'ti-heart', 'Interested', here === 'interested.html') + btn('lvlBnSearch', 'ti-search', 'Search', ' aria-haspopup="dialog"')
+          : btn('lvlBnSearch', 'ti-search', 'Search', ' aria-haspopup="dialog"') + link('dashboard.html', 'ti-chart-donut', 'Progress', here === 'dashboard.html'));
     var nav = document.createElement('nav');
     nav.id = 'lvlBnav';
     nav.className = 'lvl-bnav';
@@ -1053,6 +1059,21 @@
     } else if (!personal() && x) {
       x.parentNode.removeChild(x);
     }
+    /* exploring: Interested (the courses you picked) and Play (Code Combat) */
+    var ex = mode() === 'explore';
+    [['lvlPlayBtn', 'code-combat.html', 'ti-rocket', 'Play'], ['lvlIntBtn', 'interested.html', 'ti-heart', 'Interested']].forEach(function (d) {
+      var el = document.getElementById(d[0]);
+      if (ex && !el) {
+        el = document.createElement('a');
+        el.id = d[0];
+        el.className = 'lvl-xbtn lvl-exbtn';
+        el.href = ROOT + d[1];
+        el.dataset.lvl = '';
+        el.innerHTML = '<i class="ti ' + d[2] + '" aria-hidden="true"></i><span>' + d[3] + '</span>';
+        if (pagePath(global.location.href) === d[1]) el.setAttribute('aria-current', 'page');
+        bar.insertBefore(el, bar.firstChild);
+      } else if (!ex && el) el.remove();
+    });
     paintButton();
   }
   function paintButton() {
@@ -1529,7 +1550,13 @@
     navButtons();
     var host = ringHost();
     var needGoals = personal() && (!!read(GOAL) || read(ASKED) === '1');
-    if (!needGoals) { if (host) drawRing(host, null); highlight(null); bottomNav(null); announce(); }
+    var exploring = mode() === 'explore';
+    document.body.classList.toggle('lvl-explore', exploring);
+    if (!needGoals) {
+      if (exploring) { var ring = document.getElementById('lvlRing'); if (ring) ring.remove(); }   // exploring: no goals, no tracker
+      else { if (host) drawRing(host, null); highlight(null); }
+      bottomNav(null); announce();
+    }
     else withGoals(function (g) {
       clear();
       unstrict();

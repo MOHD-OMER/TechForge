@@ -694,8 +694,53 @@
       while (n && n !== treeEl) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
       return { l: x, t: y, w: el.offsetWidth, h: el.offsetHeight, cx: x + el.offsetWidth / 2 };
     }
+    /* ── phones: the same tree, run top to bottom ─────────────────────────
+       Each open node's row moves in right under the node, indented, so the
+       chart grows downward like an org chart: a trunk from the node and a
+       branch into every child. On a wide screen the rows go back to being
+       one row per level. */
+    var rowOrder = Array.prototype.slice.call(treeEl.querySelectorAll(':scope > .tt-row'));
+    function place() {
+      if (narrow()) {
+        rowOrder.forEach(function (row) {
+          var btn = tree.querySelector('button.tt-node[aria-controls="' + row.id + '"]');
+          var cell = btn && btn.closest('.tt-cell');
+          if (cell && cell.nextElementSibling !== row) cell.parentNode.insertBefore(row, cell.nextElementSibling);
+        });
+        treeEl.classList.add('tt-vert');
+      } else if (treeEl.classList.contains('tt-vert')) {
+        rowOrder.forEach(function (row) { treeEl.appendChild(row); });
+        treeEl.classList.remove('tt-vert');
+      }
+    }
+    function drawVertical() {
+      var out = '';
+      Array.prototype.forEach.call(tree.querySelectorAll('button.tt-node[aria-expanded="true"]'), function (btn) {
+        var row = document.getElementById(btn.getAttribute('aria-controls'));
+        if (!row || row.hidden) return;
+        var kids = Array.prototype.slice.call(row.querySelectorAll(row.classList.contains('tt-leaves')
+          ? ':scope > .tt-leaf' : ':scope > .tt-cell > .tt-node, :scope > .tt-cell > .tt-solo'));
+        if (!kids.length) return;
+        var p = geo(btn), rg = geo(row);
+        var colour = row.style.getPropertyValue('--c') || btn.style.getPropertyValue('--c') || 'var(--rt-accent, var(--blue))';
+        var x = rg.l + 11;                              // the trunk runs down the row's indent
+        var ys = kids.map(function (k) { var g = geo(k); return { y: g.t + g.h / 2, l: g.l }; });
+        out += '<path class="tt-line tt-line-on" pathLength="1" style="--c:' + colour + '" d="M' + x + ' ' + (p.t + p.h) +
+          ' V' + ys[ys.length - 1].y + '"/>';
+        ys.forEach(function (k, i) {
+          out += '<path class="tt-line tt-drop" pathLength="1" data-row="' + row.id + '" data-i="' + i + '" style="--c:' + colour + '"' +
+            ' d="M' + x + ' ' + k.y + ' H' + k.l + '"/>';
+        });
+      });
+      svg.innerHTML = out;
+    }
     function drawLines() {
-      if (!treeEl.offsetWidth || narrow()) { svg.innerHTML = ''; return; }
+      if (!treeEl.offsetWidth) { svg.innerHTML = ''; return; }
+      if (narrow()) {
+        svg.setAttribute('width', treeEl.offsetWidth);
+        svg.setAttribute('height', treeEl.offsetHeight);
+        return drawVertical();
+      }
       svg.setAttribute('width', treeEl.offsetWidth);
       svg.setAttribute('height', treeEl.offsetHeight);
       var out = '';
@@ -732,6 +777,7 @@
     var mode = 'fit', scale = 1;
     function fit() {
       if (!stage.offsetWidth) return;
+      place();
       if (narrow()) { treeEl.style.zoom = ''; zval.textContent = '100%'; drawLines(); return; }
       if (mode === 'fit') {
         treeEl.style.zoom = '';
@@ -789,10 +835,11 @@
       if (open) {
         var row = document.getElementById(btn.getAttribute('aria-controls'));
         if (row && narrow()) {
-          /* a phone stacks the levels: bring what just opened up to the top */
+          /* a phone grows the chart downward: keep the node that opened in view */
           var bar = document.querySelector('.topbar');
-          var top = row.getBoundingClientRect().top + global.pageYOffset - (bar ? bar.offsetHeight : 58) - 12;
-          global.scrollTo({ top: top, behavior: reduced ? 'auto' : 'smooth' });   // scrollIntoView stops at the clipped stage
+          var top = btn.getBoundingClientRect().top + global.pageYOffset - (bar ? bar.offsetHeight : 58) - 12;
+          if (btn.getBoundingClientRect().top < (bar ? bar.offsetHeight : 58) || row.getBoundingClientRect().bottom > global.innerHeight)
+            global.scrollTo({ top: top, behavior: reduced ? 'auto' : 'smooth' });   // scrollIntoView stops at the clipped stage
         } else if (row && row.getBoundingClientRect().bottom > global.innerHeight) {
           row.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
         }

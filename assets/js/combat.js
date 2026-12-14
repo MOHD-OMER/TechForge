@@ -132,6 +132,7 @@
             '<div><dt>Best combo</dt><dd>' + d.best + '</dd></div>' +
             '<div><dt>Missions</dt><dd>' + cleared + '<small> / ' + open.length + '</small></dd></div>' +
           '</dl>' +
+          sfx.controls() +
         '</section>' +
         '<section class="cc-game" id="ccGame" aria-label="Battle">' +
           '<div class="cc-arena"><canvas id="ccCanvas" aria-hidden="true"></canvas>' +
@@ -200,6 +201,7 @@
       at: 0
     };
     document.getElementById('ccOver').innerHTML = '';
+    sfx.play('launch'); sfx.mission(true);
     arena.reset();
     hud();
     ask(true);
@@ -244,6 +246,7 @@
       save(d);
       say('Hit! Enemy destroyed. Plus ' + pts + ' points.');
       buzz(30);
+      sfx.play('shoot', M.combo);
       arena.fire(pts, function () { M.at++; hud(); next(); });
       document.getElementById('ccScore').textContent = d.score;
       var bc = document.querySelectorAll('.cc-stats dd')[1]; if (bc) bc.textContent = d.best;
@@ -252,6 +255,7 @@
       var right = q.opts.filter(function (x) { return x.ok; })[0];
       say('Missed. The right answer was: ' + right.t + '. Shield ' + M.hull + ' of ' + HULL + ' left.');
       buzz([60, 50, 60]);
+      sfx.play('laser');
       arena.hit(function () {
         arena.escape();
         hud();
@@ -307,6 +311,8 @@
         '<a class="cc-btn ghost" href="' + esc(L.root + M.m.href) + '"><i class="ti ti-book" aria-hidden="true"></i> Review the lesson</a>' +
       '</div></div>';
     say(won ? 'Mission cleared with ' + st + ' of 3 stars.' : 'Shields down. Mission failed.');
+    sfx.mission(false);
+    setTimeout(function () { sfx.play(won ? 'win' : 'lose'); }, 150);
     refreshMap(d);
     var f = document.querySelector('#ccConsole .cc-btn'); if (f) f.focus({ preventScroll: true });
     M = null;
@@ -338,6 +344,7 @@
     d.ach[id] = L.today ? L.today() : 1;
     var a = ACH.filter(function (x) { return x[0] === id; })[0];
     toast(a);
+    setTimeout(function () { sfx.play('badge'); }, 900);
   }
 
   function toast(a) {
@@ -360,6 +367,116 @@
   }
 
   /* a short buzz on phones that can: a hit, or two for a miss */
+  /* ── sound ─────────────────────────────────────────────────────────────
+     Every sound is made here with the Web Audio API — no audio files, so it
+     works offline. Quiet by design: short effects and a soft synth loop
+     under them. Volume, mute and music are kept in tf_combat_audio. */
+  var sfx = (function () {
+    var KEY = 'tf_combat_audio', ac = null, master = null, musicBus = null, timer = null, step = 0, nextT = 0;
+    var set = (function () { try { return Object.assign({ vol: 0.6, mute: false, music: true }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { vol: 0.6, mute: false, music: true }; } })();
+    function keep() { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} }
+    function ctx() {
+      if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+      var A = global.AudioContext || global.webkitAudioContext;
+      if (!A) return null;
+      ac = new A();
+      master = ac.createGain(); master.connect(ac.destination);
+      musicBus = ac.createGain(); musicBus.gain.value = 0.22; musicBus.connect(master);
+      level();
+      return ac;
+    }
+    function level() { if (master) master.gain.setTargetAtTime(set.mute ? 0 : set.vol * 0.5, ac.currentTime, 0.03); }
+    function on() { return !set.mute && set.vol > 0 && ctx(); }
+    /* one shaped tone: type, start and end pitch, length, loudness */
+    function tone(type, f0, f1, dur, vol, at, bus) {
+      var t = (at || ac.currentTime), o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(f0, t);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(bus || master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    /* filtered noise: whooshes and explosions */
+    function noise(dur, vol, from, to, at) {
+      var t = at || ac.currentTime, n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      var src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = b; f.type = 'lowpass';
+      f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f); f.connect(g); g.connect(master); src.start(t);
+    }
+    var fx = {
+      launch: function () { var t = ac.currentTime; tone('triangle', 330, 660, 0.12, 0.25, t); tone('triangle', 495, 990, 0.16, 0.2, t + 0.09); },
+      shoot: function (combo) { var up = Math.min(combo || 0, 6) * 40; noise(0.5, 0.35, 900, 3500); tone('sawtooth', 180 + up, 900 + up * 2, 0.4, 0.09); },
+      boom: function (big) { noise(big ? 1.1 : 0.7, big ? 0.9 : 0.7, big ? 1800 : 2400, 60); tone('sine', big ? 110 : 140, 35, big ? 0.8 : 0.5, 0.5); },
+      laser: function () { tone('square', 1400, 220, 0.35, 0.08); },
+      damage: function () { noise(0.35, 0.45, 600, 80); tone('square', 120, 55, 0.3, 0.16); },
+      right: function () { var t = ac.currentTime; tone('sine', 880, 880, 0.12, 0.12, t); tone('sine', 1320, 1320, 0.18, 0.1, t + 0.07); },
+      win: function () { var t = ac.currentTime; [523, 659, 784, 1047].forEach(function (f, i) { tone('triangle', f, f, i === 3 ? 0.6 : 0.18, 0.22, t + i * 0.12); }); tone('sine', 1568, 1568, 0.6, 0.06, t + 0.36); },
+      lose: function () { var t = ac.currentTime; [392, 330, 262, 196].forEach(function (f, i) { tone('triangle', f, f * 0.97, 0.3, 0.18, t + i * 0.16); }); },
+      badge: function () { var t = ac.currentTime; tone('sine', 1047, 1047, 0.2, 0.14, t); tone('sine', 1568, 1568, 0.35, 0.12, t + 0.1); }
+    };
+    function play(name, arg) { if (on() && fx[name]) try { fx[name](arg); } catch (e) {} }
+
+    /* the music: a slow minor loop, bass and a soft arpeggio, scheduled ahead */
+    var CH = [[220, 261.6, 329.6], [174.6, 220, 261.6], [261.6, 329.6, 392], [196, 246.9, 293.7]];   // Am F C G
+    var BEAT = 0.3;
+    function tick() {
+      while (nextT < ac.currentTime + 0.25) {
+        var ch = CH[Math.floor(step / 8) % 4], i = step % 8;
+        if (i === 0 || i === 4) tone('triangle', ch[0] / 2, ch[0] / 2, BEAT * 3.6, 0.5, nextT, musicBus);
+        tone('sine', ch[[0, 1, 2, 1, 2, 1, 0, 2][i]] * 2, null, BEAT * 0.9, 0.16, nextT, musicBus);
+        nextT += BEAT; step++;
+      }
+    }
+    function music(want) {
+      if (want && set.music && on() && !timer && !document.hidden) {
+        nextT = ac.currentTime + 0.05;
+        timer = setInterval(tick, 100);
+      } else if ((!want || !set.music || set.mute) && timer) { clearInterval(timer); timer = null; }
+    }
+    var playing = false;   // a mission is on, so the music may run
+    document.addEventListener('visibilitychange', function () { if (document.hidden) music(false); else if (playing) music(true); });
+
+    function controls() {
+      return '<div class="cc-audio" role="group" aria-label="Game sound">' +
+        '<button type="button" class="cc-snd" data-snd="mute" aria-pressed="' + set.mute + '" aria-label="Mute game sound"><i class="ti ti-volume' + (set.mute ? '-off' : '') + '" aria-hidden="true"></i></button>' +
+        '<label class="cc-vol"><span class="cc-sr">Volume</span><input type="range" min="0" max="100" step="5" value="' + Math.round(set.vol * 100) + '" data-snd="vol"/></label>' +
+        '<button type="button" class="cc-snd" data-snd="music" aria-pressed="' + set.music + '" aria-label="Background music"><i class="ti ti-music' + (set.music ? '' : '-off') + '" aria-hidden="true"></i></button>' +
+      '</div>';
+    }
+    function paint() {
+      var m = document.querySelector('[data-snd="mute"]'), u = document.querySelector('[data-snd="music"]'), v = document.querySelector('[data-snd="vol"]');
+      if (m) { m.setAttribute('aria-pressed', set.mute); m.innerHTML = '<i class="ti ti-volume' + (set.mute ? '-off' : '') + '" aria-hidden="true"></i>'; }
+      if (u) { u.setAttribute('aria-pressed', set.music); u.innerHTML = '<i class="ti ti-music' + (set.music ? '' : '-off') + '" aria-hidden="true"></i>'; }
+      if (v) v.value = Math.round(set.vol * 100);
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button[data-snd]');
+      if (!b) return;
+      if (b.dataset.snd === 'mute') set.mute = !set.mute;
+      else set.music = !set.music;
+      keep(); paint(); ctx(); level();
+      music(playing);
+      if (!set.mute) play('right');
+    });
+    document.addEventListener('input', function (e) {
+      if (!e.target.matches || !e.target.matches('[data-snd="vol"]')) return;
+      set.vol = e.target.value / 100;
+      if (set.vol > 0 && set.mute) { set.mute = false; paint(); }
+      keep(); ctx(); level(); music(playing);
+    });
+    document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-snd="vol"]')) play('right'); });
+    return {
+      play: play, controls: controls,
+      mission: function (on) { playing = on; music(on); },
+      state: function () { return { vol: set.vol, mute: set.mute, music: set.music, running: !!timer }; }
+    };
+  })();
+  global.TFCombatSound = sfx;   // for tests
+
   function buzz(p) { if (!reduce && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
   function say(t) { var l = document.getElementById('ccLive'); if (l) { l.textContent = ''; setTimeout(function () { l.textContent = t; }, 30); } }
 
@@ -374,7 +491,7 @@
       var r = cv.parentNode.getBoundingClientRect();
       dpr = Math.min(global.devicePixelRatio || 1, 2);
       W = Math.max(280, r.width);
-      H = W < 640 ? Math.round(Math.min(220, Math.max(170, W * 0.5))) : Math.max(200, Math.min(320, Math.round(W * 0.42)));   // a phone keeps it short so the answers fit under it
+      H = W < 640 ? Math.round(Math.min(190, Math.max(150, W * 0.44))) : Math.max(200, Math.min(320, Math.round(W * 0.42)));   // a phone keeps it short so the answers fit under it
       cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
       cx.setTransform(dpr, 0, 0, dpr, 0, 0);
       you.x = Math.max(60, W * 0.14); you.y = H * 0.55;
@@ -411,6 +528,7 @@
       shots.push({ kind: 'rocket', x: you.x + 26, y: you.y, t: 0, dur: reduce ? 0.25 : 0.55, from: { x: you.x + 26, y: you.y }, done: function () {
         if (!--n) {
           boom(foe.x, foe.y, foe.boss);
+          sfx.play('boom', foe.boss);
           pops.push({ x: foe.x, y: foe.y - 30, t: 0, s: '+' + pts });
           foe.alive = false; foe.dying = 1;
           setTimeout(done, reduce ? 250 : 750);
@@ -422,6 +540,7 @@
       beam = { t: 0, dur: reduce ? 0.2 : 0.4 };
       setTimeout(function () {
         you.flash = 1; shake = reduce ? 0 : 7;
+        sfx.play('damage');
         for (var i = 0; i < (reduce ? 6 : 18); i++) parts.push(p(you.x + 10, you.y, '#f87171', 3));
         setTimeout(done, reduce ? 150 : 350);
       }, reduce ? 200 : 400);
