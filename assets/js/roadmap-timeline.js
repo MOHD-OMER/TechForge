@@ -641,7 +641,7 @@
     var wrap = document.createElement('div');
     wrap.className = 'tt-view';
     wrap.innerHTML =
-      '<div class="tt-tools"><p class="tt-hint">Click a node to open what is inside it. ' +
+      '<div class="tt-tools"><p class="tt-hint"><span class="tt-wide">Click</span><span class="tt-narrow">Tap</span> a node to open what is inside it. ' +
         '<i class="ti ti-arrow-up-right" aria-hidden="true"></i> opens the lesson.</p>' +
         '<div class="tt-zoom" role="group" aria-label="Zoom">' +
           '<button type="button" class="tt-zbtn" data-zoom="out" aria-label="Zoom out"><i class="ti ti-minus" aria-hidden="true"></i></button>' +
@@ -788,7 +788,12 @@
       fit();
       if (open) {
         var row = document.getElementById(btn.getAttribute('aria-controls'));
-        if (row && row.getBoundingClientRect().bottom > global.innerHeight) {
+        if (row && narrow()) {
+          /* a phone stacks the levels: bring what just opened up to the top */
+          var bar = document.querySelector('.topbar');
+          var top = row.getBoundingClientRect().top + global.pageYOffset - (bar ? bar.offsetHeight : 58) - 12;
+          global.scrollTo({ top: top, behavior: reduced ? 'auto' : 'smooth' });   // scrollIntoView stops at the clipped stage
+        } else if (row && row.getBoundingClientRect().bottom > global.innerHeight) {
           row.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
         }
       }
