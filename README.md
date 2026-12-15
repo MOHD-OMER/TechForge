@@ -351,6 +351,11 @@ every lesson on the site, with a button to personalise.
   in the daily challenge — becomes a card that comes back after **1, 3 and 7
   days**. Right moves it on, wrong starts it over, and three right in a row
   masters it.
+- **Share cards.** *Share my streak* on the Daily page and *Share* after a
+  cleared Code Combat mission draw a 1200×630 card in the browser (“🔥 12-Day
+  Learning Streak”, “I cleared Python Mission 5 ⭐⭐⭐”) with your score,
+  streak and the TechForge name, ready for WhatsApp, LinkedIn or anywhere: Share
+  on a phone, Download on a computer.
 - Stored in `localStorage` (`tf_streak`, `tf_revise`, `tf_daily`), offline.
 
 ### 🎮 Code Combat
