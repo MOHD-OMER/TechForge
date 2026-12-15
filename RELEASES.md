@@ -14,6 +14,14 @@ Work on `edu`, not yet in a tagged release.
   day from your course, and a Revise deck: every missed question — from any
   lesson quiz, Code Combat or the daily question — comes back after 1, 3 and
   7 days until you get it right three times.
+- **🏝️ Game Islands** (`world.html`, from *Play*). Every course and career is
+  an SVG island of games on an animated ocean — games only, the courses and
+  roadmaps stay as they are. Inside: the game modes (Code Combat now, Boss
+  Rush, Endless Survival and Output Prediction coming) and a route of levels
+  made from the course's lesson quizzes, every fifth a boss, each opening when
+  the one before is won.
+- **Fix:** on a journey, the top bar lost the 🔥 streak after the page
+  finished loading; it now stays.
 - **📤 Share cards.** A 1200×630 achievement card drawn in the browser — your
   streak from the Daily page, or a cleared Code Combat mission with its stars,
   score and streak — to share on a phone, download, or post to WhatsApp and

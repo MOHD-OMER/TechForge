@@ -4046,6 +4046,18 @@
     "path": "programming/typescript/unions.html",
     "topic": "ts/unions",
     "depth": "guide"
+  },
+  {
+    "id": "home/world",
+    "title": "Game Islands",
+    "desc": "Pick an island and play: every course has its own island of coding battles, levels and bosses made from what that course",
+    "icon": "📄",
+    "section": "home",
+    "sectionKey": "home",
+    "href": "world.html",
+    "path": "world.html",
+    "topic": null,
+    "depth": "page"
   }
 ];
 

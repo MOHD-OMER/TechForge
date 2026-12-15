@@ -1028,12 +1028,12 @@
     var items = goal
       ? link('index.html', 'ti-home', 'Journey', here === 'index.html') +
         link(goal.href, 'ti-route', 'Roadmap', here === goal.href) +
-        link('code-combat.html', 'ti-rocket', 'Play', here === 'code-combat.html') +
+        link('world.html', 'ti-rocket', 'Play', here === 'code-combat.html' || here === 'world.html') +
         btn('lvlBnCourses', 'ti-books', 'Courses', ' aria-haspopup="dialog" aria-label="My courses (' + n + ')"', n) +
         link('dashboard.html', 'ti-chart-donut', 'Progress', here === 'dashboard.html')
       : link('index.html', 'ti-home', 'Home', here === 'index.html') +
         link('roadmaps/index.html', 'ti-route', 'Roadmaps', /^roadmaps\//.test(here)) +
-        link('code-combat.html', 'ti-rocket', 'Play', here === 'code-combat.html') +
+        link('world.html', 'ti-rocket', 'Play', here === 'code-combat.html' || here === 'world.html') +
         (mode() === 'explore'
           ? link('interested.html', 'ti-heart', 'Interested', here === 'interested.html') + btn('lvlBnSearch', 'ti-search', 'Search', ' aria-haspopup="dialog"')
           : btn('lvlBnSearch', 'ti-search', 'Search', ' aria-haspopup="dialog"') + link('dashboard.html', 'ti-chart-donut', 'Progress', here === 'dashboard.html'));
@@ -1078,7 +1078,7 @@
     }
     /* exploring: Interested (the courses you picked) and Play (Code Combat) */
     var ex = mode() === 'explore';
-    [['lvlPlayBtn', 'code-combat.html', 'ti-rocket', 'Play'], ['lvlIntBtn', 'interested.html', 'ti-heart', 'Interested']].forEach(function (d) {
+    [['lvlPlayBtn', 'world.html', 'ti-rocket', 'Play'], ['lvlIntBtn', 'interested.html', 'ti-heart', 'Interested']].forEach(function (d) {
       var el = document.getElementById(d[0]);
       if (ex && !el) {
         el = document.createElement('a');
@@ -1578,6 +1578,7 @@
     else withGoals(function (g) {
       clear();
       unstrict();
+      navButtons();   // clear() took the top bar's own buttons (World, the streak) too
       if (!strict(g)) { if (host) drawRing(host, g); highlight(g); }   // a goal that no longer exists
       bottomNav(g);
       announce();

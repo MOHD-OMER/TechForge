@@ -399,9 +399,9 @@
         M.mods.filter(function (m) { return m.st === 'd'; }).length + '<small>/ ' + M.mods.length + '</small></dd></div></dl>';
 
     /* Code Combat: this course's lesson quizzes as a space battle */
-    var game = '<a class="jr-game" href="' + esc(L.root + 'code-combat.html#g=' + encodeURIComponent(goal.key)) + '">' +
-      '<span class="jr-game-ico" aria-hidden="true"><i class="ti ti-rocket"></i></span>' +
-      '<span class="jr-game-t"><b>Code Combat</b><span>Practise ' + esc(goal.name) + ' as a space battle — your lessons\' own quiz questions, the right answer fires the rocket.</span></span>' +
+    var game = '<a class="jr-game" href="' + esc(L.root + 'world.html#g=' + encodeURIComponent(goal.key)) + '">' +
+      '<span class="jr-game-ico" aria-hidden="true"><i class="ti ti-device-gamepad-2"></i></span>' +
+      '<span class="jr-game-t"><b>' + esc(goal.name) + ' Island</b><span>Your course\'s game island: Code Combat levels and bosses made from your lessons\' own quiz questions.</span></span>' +
       '<span class="jr-game-go">Play <i class="ti ti-arrow-right" aria-hidden="true"></i></span></a>';
 
     var unit = p ? (p.days <= 14 ? 'days' : 'weeks') : 'modules';
