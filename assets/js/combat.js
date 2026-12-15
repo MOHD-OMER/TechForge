@@ -253,6 +253,7 @@
     } else {
       M.combo = 0; M.misses++; M.hull--; M.at++;   // that enemy escapes; the next one comes in
       var right = q.opts.filter(function (x) { return x.ok; })[0];
+      if (L.practice) L.practice({ q: q.text, o: q.opts.map(function (x) { return x.t; }), a: q.opts.indexOf(right), t: M.m.title, h: M.m.href, src: 'combat' }, false);
       say('Missed. The right answer was: ' + right.t + '. Shield ' + M.hull + ' of ' + HULL + ' left.');
       buzz([60, 50, 60]);
       sfx.play('laser');
@@ -312,6 +313,7 @@
       '</div></div>';
     say(won ? 'Mission cleared with ' + st + ' of 3 stars.' : 'Shields down. Mission failed.');
     sfx.mission(false);
+    if (L.markActive) L.markActive();
     setTimeout(function () { sfx.play(won ? 'win' : 'lose'); }, 150);
     refreshMap(d);
     var f = document.querySelector('#ccConsole .cc-btn'); if (f) f.focus({ preventScroll: true });
