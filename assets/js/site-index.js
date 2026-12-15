@@ -472,6 +472,18 @@
     "depth": "guide"
   },
   {
+    "id": "home/daily",
+    "title": "Daily",
+    "desc": "Your daily streak, one question a day, and a Revise deck that brings back what you missed after 1, 3 and 7 days.",
+    "icon": "📄",
+    "section": "home",
+    "sectionKey": "home",
+    "href": "daily.html",
+    "path": "daily.html",
+    "topic": null,
+    "depth": "page"
+  },
+  {
     "id": "home/dashboard",
     "title": "My Progress",
     "desc": "My Progress",

@@ -33,7 +33,10 @@
 </div>
 
 > [!TIP]
-> **New in v3.4** — 🔊 sound and music in Code Combat · 💖 an **Interested**
+> **New:** 🔥 a daily streak, one question a day and a Revise deck that brings
+> back every question you missed.
+>
+> **v3.4** — 🔊 sound and music in Code Combat · 💖 an **Interested**
 > list for explorers · 📱 phone roadmaps drawn as real, connected flowcharts.
 > [See everything that changed →](RELEASES.md)
 
@@ -141,7 +144,7 @@ flowchart LR
 <!-- stats:start -->
 | | |
 |---|---|
-| Lessons | **337** pages, every one hand-written |
+| Lessons | **338** pages, every one hand-written |
 | Roadmaps | **32** — 14 topic, 18 career paths |
 | Interview questions | **433** across 13 banks |
 | Tracks | **16** |
@@ -334,6 +337,22 @@ bar (and the phone's bottom bar) has:
 Before you choose (no goal yet), the home page shows a **progress ring** for
 every lesson on the site, with a button to personalise.
 
+### 🔥 Daily streak and Revise
+
+[`daily.html`](daily.html), reached from the **🔥 flame** in the top bar:
+
+- **A daily streak.** Any practice counts — a lesson quiz, a Code Combat
+  mission, the daily question or a revision card. The flame lights up once
+  you have practised today and shows how many days in a row; a four-week
+  calendar marks practised and missed days, and your best streak is kept.
+- **Today's challenge:** one question a day, the same all day, from your
+  course's opened weeks (or from the whole site when exploring).
+- **Revise:** every question you miss — in any lesson quiz, in Code Combat or
+  in the daily challenge — becomes a card that comes back after **1, 3 and 7
+  days**. Right moves it on, wrong starts it over, and three right in a row
+  masters it.
+- Stored in `localStorage` (`tf_streak`, `tf_revise`, `tf_daily`), offline.
+
 ### 🎮 Code Combat
 
 <div align="center">
@@ -478,8 +497,8 @@ Three constraints shape everything:
 <!-- structure:start -->
 | Path | Contents |
 |---|---|
-| `assets/css/` | Design system and per-section styles — 12 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 15 files |
+| `assets/css/` | Design system and per-section styles — 13 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 16 files |
 | `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 13 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |

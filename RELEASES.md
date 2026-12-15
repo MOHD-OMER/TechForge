@@ -5,6 +5,18 @@ All notable changes to TechForge. Full tagged releases live on
 
 ---
 
+## Unreleased
+
+Work on `edu`, not yet in a tagged release.
+
+- **🔥 Daily streak and Revise** (`daily.html`, the flame in the top bar). A
+  streak that any practice keeps alive, a four-week calendar, one question a
+  day from your course, and a Revise deck: every missed question — from any
+  lesson quiz, Code Combat or the daily question — comes back after 1, 3 and
+  7 days until you get it right three times.
+
+---
+
 ## v3.4.0 — Explore freely, a phone flowchart and game sound
 
 **2026-12-14** · explore mode, phone roadmaps and Code Combat audio

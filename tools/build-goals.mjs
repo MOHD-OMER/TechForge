@@ -212,8 +212,8 @@ for (const id of allBanks) {
    pages that show the journey (data-learn on plan.js), so a lesson edit
    reaches returning visitors without touching every page on the site. */
 const learnV = createHash('sha1').update([...files.entries()].sort().map(([p, c]) => p + c).join('\n')).digest('hex').slice(0, 10);
-const HOSTS = ['index.html', 'dashboard.html', 'code-combat.html'];   // plan.js on the first two, combat.js (Code Combat) on the last
-const stamp = (html) => html.replace(/(<script src="assets\/js\/(?:plan|combat)\.js\?v=\d+" data-learn=")[0-9a-f]*(")/, `$1${learnV}$2`);
+const HOSTS = ['index.html', 'dashboard.html', 'code-combat.html', 'daily.html'];   // plan.js on the first two, combat.js (Code Combat), daily.js (Daily)
+const stamp = (html) => html.replace(/(<script src="assets\/js\/(?:plan|combat|daily)\.js\?v=\d+" data-learn=")[0-9a-f]*(")/, `$1${learnV}$2`);
 
 const data = { lessons, roadmaps, roles: careers };
 files.set(OUT,

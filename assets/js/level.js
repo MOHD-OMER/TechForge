@@ -495,6 +495,11 @@
       '@media (max-width: 1240px){.lvl-mc-t{display:none}.lvl-coursesbtn{padding:0 8px 0 10px;gap:6px}}',
       '@media (max-width: 640px){body.lvl-strict .topbar-actions > a[href$="dashboard.html"]{display:none !important}}',
       '.lvl-bnav{display:none}',
+      '.lvl-streak{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px;border-radius:999px;text-decoration:none;font:800 13px var(--font-mono,monospace);color:var(--text2);border:1px solid var(--border);background:var(--surface)}',
+      '.lvl-streak i{font-size:18px}',
+      '.lvl-streak[data-on="true"]{color:#fb923c;border-color:color-mix(in srgb,#fb923c 55%,var(--border));background:color-mix(in srgb,#fb923c 12%,var(--surface))}',
+      'html.light .lvl-streak[data-on="true"]{color:#9a3412}',
+      '.lvl-streak:focus-visible{outline:2px solid var(--blue);outline-offset:2px}',
       'body.lvl-explore .topbar-actions > a[href$="dashboard.html"]{display:none !important}',   /* exploring: no progress tracker */
       '.lvl-exbtn{text-decoration:none}',
       '.lvl-exbtn[aria-current="page"]{background:color-mix(in srgb,var(--blue) 24%,transparent)}',
@@ -1074,6 +1079,7 @@
         bar.insertBefore(el, bar.firstChild);
       } else if (!ex && el) el.remove();
     });
+    paintStreak();
     paintButton();
   }
   function paintButton() {
@@ -1645,8 +1651,88 @@
     if (home && !mode() && !read(ASKED)) open(null, 'start');
   }
 
+  /* ── habit: the daily streak and the Revise deck ─────────────────────
+     Practice anywhere (a lesson quiz, Code Combat, the daily challenge, a
+     revision card) marks today as active. Every wrong answer becomes a
+     revision card that comes back after 1, 3 and 7 days; three right in a
+     row and it is mastered. All in localStorage, offline. */
+  var STREAK = 'tf_streak', REVISE = 'tf_revise', GAPS = [1, 3, 7];
+  function jget(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v || d; } catch (e) { return d; } }
+  function jset(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function activity() { return jget(STREAK, { days: {}, best: 0 }); }
+  function streak() {
+    var a = activity(), d = today(), n = 0;
+    if (!a.days[d]) d = addDays(d, -1);          // today not done yet: the streak still stands
+    while (a.days[d]) { n++; d = addDays(d, -1); }
+    return n;
+  }
+  function markActive() {
+    var a = activity(), t = today(), was = !!a.days[t];
+    a.days[t] = (a.days[t] || 0) + 1;
+    var n = 0, d = t; while (a.days[d]) { n++; d = addDays(d, -1); }
+    a.best = Math.max(a.best || 0, n);
+    jset(STREAK, a);
+    paintStreak();
+    if (!was) try { global.dispatchEvent(new CustomEvent('tf-streak', { detail: { streak: n, best: a.best } })); } catch (e) {}
+    return n;
+  }
+  function cardId(q) { var h = 0; for (var i = 0; i < q.length; i++) h = (h * 31 + q.charCodeAt(i)) | 0; return 'c' + (h >>> 0).toString(36); }
+  function deck() { return jget(REVISE, { cards: {}, mastered: 0 }); }
+  /* a missed question: { q, o: [options], a: right index, t: lesson title, h: lesson path, src } */
+  function addCard(c) {
+    if (!c || !c.q || !c.o || c.a == null) return;
+    var d = deck(), id = cardId(c.q), old = d.cards[id];
+    d.cards[id] = { q: c.q, o: c.o, a: c.a, t: c.t || '', h: c.h || '', src: c.src || 'quiz',
+      box: 0, due: addDays(today(), GAPS[0]), add: old ? old.add : today(), miss: (old ? old.miss : 0) + 1 };
+    jset(REVISE, d);
+  }
+  /* a revision answer: right moves the card on (3, then 7 days), wrong starts it over */
+  function reviewCard(id, ok) {
+    var d = deck(), c = d.cards[id];
+    if (!c) return null;
+    var out;
+    if (!ok) { c.box = 0; c.miss++; c.due = addDays(today(), GAPS[0]); out = 'again'; }
+    else if (c.box + 1 >= GAPS.length) { delete d.cards[id]; d.mastered = (d.mastered || 0) + 1; out = 'mastered'; }
+    else { c.box++; c.due = addDays(today(), GAPS[c.box]); out = 'later'; }
+    jset(REVISE, d);
+    markActive();
+    return { result: out, due: c.due, box: c.box };
+  }
+  function practice(card, ok) { markActive(); if (!ok) addCard(card); }
+  /* every lesson quiz on the site: a click on an option, before the page's own
+     handler marks it (some lessons carry their own quizAnswer) */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('.quiz-opt');
+    var wrap = el && el.closest('.quiz-wrap');
+    if (!wrap || wrap.querySelector('.quiz-opt.correct, .quiz-opt.wrong')) return;   // answered already
+    var opts = Array.prototype.slice.call(wrap.querySelectorAll('.quiz-opt'));
+    var isRight = function (o) { return /quizAnswer\(\s*this\s*,\s*true\s*\)/.test(o.getAttribute('onclick') || ''); };
+    var right = opts.findIndex(isRight), q = wrap.querySelector('.quiz-q');
+    if (right < 0 || !q) return;
+    var h1 = document.querySelector('h1');
+    practice({ q: q.textContent.replace(/^\s*Q\d+\s*[—–-]\s*/, '').trim(), o: opts.map(function (o) { return o.textContent.trim(); }), a: right,
+      t: h1 ? h1.textContent.trim().slice(0, 80) : document.title, h: pagePath(global.location.href), src: 'quiz' }, isRight(el));
+  }, true);
+  function paintStreak() {
+    var bar = document.querySelector('.topbar-actions');
+    if (!bar) return;
+    var el = document.getElementById('lvlStreak'), n = streak(), done = !!activity().days[today()];
+    if (!el) {
+      el = document.createElement('a');
+      el.id = 'lvlStreak'; el.className = 'lvl-streak'; el.href = ROOT + 'daily.html'; el.dataset.lvl = '';
+      bar.insertBefore(el, bar.firstChild);
+    }
+    el.dataset.on = String(done);
+    el.innerHTML = '<i class="ti ti-flame" aria-hidden="true"></i><b>' + n + '</b>';
+    var lab = n + '-day streak' + (done ? '' : ' — practise today to keep it') + '. Daily challenge and Revise';
+    el.setAttribute('aria-label', lab); el.title = lab;
+    if (pagePath(global.location.href) === 'daily.html') el.setAttribute('aria-current', 'page');
+  }
+
   /* for assets/js/plan.js (the dashboard) and for tests */
   global.TFLevel = {
+    streak: streak, best: function () { return activity().best || 0; }, activity: function () { return activity().days; },
+    markActive: markActive, practice: practice, addCard: addCard, reviewCard: reviewCard, deck: deck, gaps: GAPS,
     levels: LEVELS, current: current, open: open, openExplore: openExplore, openCourses: openCourses, set: choose,
     mode: mode, personal: personal, goal: function () { return read(GOAL); },
     withGoals: withGoals, goalOf: goalOf, plan: plan, planFor: planFor, stats: stats, gate: gate,
