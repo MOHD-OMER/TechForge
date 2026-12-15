@@ -310,6 +310,7 @@
         (won && nxt >= 0 ? '<button type="button" class="cc-btn" data-cc="play" data-i="' + nxt + '"><i class="ti ti-rocket" aria-hidden="true"></i> Next: ' + esc(S.list[nxt].title) + '</button>' : '') +
         '<button type="button" class="cc-btn ' + (won && nxt >= 0 ? 'ghost' : '') + '" data-cc="play" data-i="' + M.i + '"><i class="ti ti-refresh" aria-hidden="true"></i> ' + (won ? 'Replay' : 'Try again') + '</button>' +
         '<a class="cc-btn ghost" href="' + esc(L.root + M.m.href) + '"><i class="ti ti-book" aria-hidden="true"></i> Review the lesson</a>' +
+        (won && L.shareCard ? '<button type="button" class="cc-btn ghost" id="ccShare" data-cc="share" data-st="' + st + '" data-n="' + (M.i + 1) + '" data-t="' + esc(M.m.title) + '"><i class="ti ti-share" aria-hidden="true"></i> Share</button>' : '') +
       '</div></div>';
     say(won ? 'Mission cleared with ' + st + ' of 3 stars.' : 'Shields down. Mission failed.');
     sfx.mission(false);
@@ -693,6 +694,13 @@
     if (a === 'play') play(+b.dataset.i);
     else if (a === 'ans') answer(+b.dataset.k);
     else if (a === 'next') { b.disabled = true; next(); }
+    else if (a === 'share') {
+      var st = +b.dataset.st, course = (L.goalOf(G, S.key) || {}).name || '', d = db();
+      L.shareCard({ kicker: 'Code Combat · ' + course, big: '⭐'.repeat(st) + '☆'.repeat(3 - st), title: 'I cleared ' + course + ' Mission ' + b.dataset.n,
+        sub: b.dataset.t + ' · score ' + d.score + (L.streak && L.streak() ? ' · 🔥 ' + L.streak() + '-day streak' : ''),
+        text: '🚀 I cleared ' + course + ' Mission ' + b.dataset.n + ' ' + '⭐'.repeat(st), accent: '#a78bfa', file: 'techforge-mission-' + b.dataset.n,
+        alt: 'Cleared ' + course + ' Mission ' + b.dataset.n + ' with ' + st + ' of 3 stars' }, 'ccShare');
+    }
   });
   document.addEventListener('change', function (e) {
     if (e.target.id !== 'ccGoal' || !e.target.value) return;

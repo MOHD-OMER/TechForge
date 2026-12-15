@@ -495,6 +495,18 @@
       '@media (max-width: 1240px){.lvl-mc-t{display:none}.lvl-coursesbtn{padding:0 8px 0 10px;gap:6px}}',
       '@media (max-width: 640px){body.lvl-strict .topbar-actions > a[href$="dashboard.html"]{display:none !important}}',
       '.lvl-bnav{display:none}',
+      '.lvl-share{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 24px);overflow:auto;max-width:min(720px,calc(100vw - 24px));width:100%;padding:0;border:1px solid var(--border);border-radius:18px;background:var(--surface);color:var(--text)}',
+      '.lvl-share::backdrop{background:rgba(2,6,23,.7)}',
+      '.lvl-sh-in{padding:18px}',
+      '.lvl-sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.lvl-sh-head h2{margin:0;font-size:18px}',
+      '.lvl-sh-x{width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:none;color:var(--text);font-size:18px;cursor:pointer}',
+      '.lvl-share img{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--border)}',
+      '.lvl-sh-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}',
+      '.lvl-sh-b{flex:1 1 130px;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--border);background:var(--surface2,var(--surface));color:var(--text);font:700 14px var(--font-body,inherit);text-decoration:none;cursor:pointer}',
+      '.lvl-sh-b.main{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 16%,transparent)}',
+      '.lvl-sh-b.wa i{color:#25d366}.lvl-sh-b.li i{color:#0a66c2}html.light .lvl-sh-b i{color:var(--text)!important}',
+      '.lvl-sh-b:focus-visible,.lvl-sh-x:focus-visible{outline:2px solid var(--blue);outline-offset:2px}',
+      '.lvl-sh-tip{margin:10px 0 0;font-size:13px;color:var(--text2)}',
       '.lvl-streak{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px;border-radius:999px;text-decoration:none;font:800 13px var(--font-mono,monospace);color:var(--text2);border:1px solid var(--border);background:var(--surface)}',
       '.lvl-streak i{font-size:18px}',
       '.lvl-streak[data-on="true"]{color:#fb923c;border-color:color-mix(in srgb,#fb923c 55%,var(--border));background:color-mix(in srgb,#fb923c 12%,var(--surface))}',
@@ -1729,8 +1741,78 @@
     if (pagePath(global.location.href) === 'daily.html') el.setAttribute('aria-current', 'page');
   }
 
+  /* ── share cards ───────────────────────────────────────────────────────
+     An achievement drawn on a canvas (1200×630, the size WhatsApp and
+     LinkedIn preview), shown in a dialog to share, download or post. Made in
+     the browser, so it works offline. o: { kicker, big, title, sub, accent, file } */
+  var SITE = 'techforge-dev.vercel.app';
+  function drawCard(o) {
+    var c = document.createElement('canvas'), W = 1200, H = 630, x = c.getContext('2d'), acc = o.accent || '#fb923c';
+    c.width = W; c.height = H;
+    var g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#151a33');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    var r = x.createRadialGradient(W * 0.82, H * 0.3, 10, W * 0.82, H * 0.3, 420);
+    r.addColorStop(0, acc + '55'); r.addColorStop(1, 'transparent'); x.fillStyle = r; x.fillRect(0, 0, W, H);
+    for (var i = 0; i < 90; i++) {                      // a few stars
+      x.fillStyle = 'rgba(255,255,255,' + (0.15 + (i * 37 % 60) / 100) + ')';
+      x.fillRect((i * 263) % W, (i * 151) % H, i % 3 ? 2 : 3, i % 3 ? 2 : 3);
+    }
+    x.fillStyle = acc; x.fillRect(0, 0, W, 8);
+    var F = '"IBM Plex Sans", "Segoe UI", system-ui, sans-serif', M = '"IBM Plex Mono", Consolas, monospace';
+    x.textBaseline = 'alphabetic';
+    x.fillStyle = '#4d9ef7'; x.font = '800 30px ' + M; x.fillText('TECH FORGE', 70, 92);
+    x.fillStyle = acc; x.font = '700 24px ' + M; x.fillText(String(o.kicker || '').toUpperCase(), 70, 190);
+    x.fillStyle = '#ffffff'; x.font = '900 150px ' + F; x.fillText(o.big || '', 64, 345);
+    x.font = '800 52px ' + F;
+    var words = String(o.title || '').split(' '), line = '', y = 430;
+    words.forEach(function (w) {
+      if (x.measureText(line + w).width > W - 140) { x.fillText(line.trim(), 70, y); line = ''; y += 60; }
+      line += w + ' ';
+    });
+    x.fillText(line.trim(), 70, y);
+    x.fillStyle = '#a5b4cb'; x.font = '500 28px ' + F; x.fillText(o.sub || '', 70, Math.min(y + 56, 560));
+    x.fillStyle = '#64748b'; x.font = '600 24px ' + M; x.fillText(SITE, 70, 600);
+    x.textAlign = 'right'; x.fillText('Learn it. Don\'t memorise it.', W - 70, 600);
+    return c;
+  }
+  function shareCard(o, from) {
+    var c = drawCard(o), text = (o.text || o.title) + ' — on TechForge, free CS learning: https://' + SITE;
+    var d = document.getElementById('lvlShare');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'lvlShare'; d.className = 'lvl-share'; d.dataset.lvl = '';
+      d.setAttribute('aria-labelledby', 'lvlShareT');
+      document.body.appendChild(d);
+      d.addEventListener('close', function () { var b = d._from && document.getElementById(d._from); if (b) b.focus(); });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    }
+    d._from = from || null;
+    var url = c.toDataURL('image/png'), file = (o.file || 'techforge-achievement') + '.png';
+    d.innerHTML = '<div class="lvl-sh-in"><div class="lvl-sh-head"><h2 id="lvlShareT">Share your achievement</h2>' +
+      '<button type="button" class="lvl-sh-x" aria-label="Close"><i class="ti ti-x" aria-hidden="true"></i></button></div>' +
+      '<img src="' + url + '" alt="' + esc(o.alt || o.title) + '" width="1200" height="630"/>' +
+      '<div class="lvl-sh-acts">' +
+        '<button type="button" class="lvl-sh-b main" data-sh="share"><i class="ti ti-share" aria-hidden="true"></i> Share</button>' +
+        '<a class="lvl-sh-b" href="' + url + '" download="' + file + '"><i class="ti ti-download" aria-hidden="true"></i> Download</a>' +
+        '<a class="lvl-sh-b wa" href="https://wa.me/?text=' + encodeURIComponent(text) + '" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i> WhatsApp</a>' +
+        '<a class="lvl-sh-b li" href="https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent('https://' + SITE) + '" target="_blank" rel="noopener"><i class="ti ti-brand-linkedin" aria-hidden="true"></i> LinkedIn</a>' +
+      '</div><p class="lvl-sh-tip">On a phone, <b>Share</b> sends the picture straight to WhatsApp, Instagram or LinkedIn. On a computer, download it and attach it to your post.</p></div>';
+    d.querySelector('.lvl-sh-x').addEventListener('click', function () { d.close(); });
+    d.querySelector('[data-sh="share"]').addEventListener('click', function () {
+      c.toBlob(function (blob) {
+        var f = blob && global.File ? new File([blob], file, { type: 'image/png' }) : null;
+        if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], text: text }).catch(function () {});
+        else if (navigator.share) navigator.share({ text: text, url: 'https://' + SITE }).catch(function () {});
+        else d.querySelector('a[download]').click();
+      }, 'image/png');
+    });
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    d.querySelector('[data-sh="share"]').focus();
+  }
+
   /* for assets/js/plan.js (the dashboard) and for tests */
   global.TFLevel = {
+    shareCard: shareCard, drawCard: drawCard,
     streak: streak, best: function () { return activity().best || 0; }, activity: function () { return activity().days; },
     markActive: markActive, practice: practice, addCard: addCard, reviewCard: reviewCard, deck: deck, gaps: GAPS,
     levels: LEVELS, current: current, open: open, openExplore: openExplore, openCourses: openCourses, set: choose,

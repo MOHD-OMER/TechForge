@@ -14,6 +14,10 @@ Work on `edu`, not yet in a tagged release.
   day from your course, and a Revise deck: every missed question — from any
   lesson quiz, Code Combat or the daily question — comes back after 1, 3 and
   7 days until you get it right three times.
+- **📤 Share cards.** A 1200×630 achievement card drawn in the browser — your
+  streak from the Daily page, or a cleared Code Combat mission with its stars,
+  score and streak — to share on a phone, download, or post to WhatsApp and
+  LinkedIn.
 
 ---
 

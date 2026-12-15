@@ -85,7 +85,8 @@
     return '<section class="dy-hero' + (done ? ' lit' : '') + '" aria-labelledby="dyStreakT">' +
       '<div class="dy-flame" aria-hidden="true"><i class="ti ti-flame"></i></div>' +
       '<div class="dy-num"><h2 id="dyStreakT"><b id="dyN">' + n + '</b> day streak</h2>' +
-        '<p>' + msg + '</p><p class="dy-best"><i class="ti ti-trophy" aria-hidden="true"></i> Best: ' + best + (best === 1 ? ' day' : ' days') + '</p></div>' +
+        '<p>' + msg + '</p><p class="dy-best"><i class="ti ti-trophy" aria-hidden="true"></i> Best: ' + best + (best === 1 ? ' day' : ' days') + '</p>' +
+        (n ? '<button type="button" class="dy-btn dy-share" id="dyShare"><i class="ti ti-share" aria-hidden="true"></i> Share my streak</button>' : '') + '</div>' +
       calendar() +
     '</section>';
   }
@@ -209,6 +210,11 @@
     if (!host) return;
     var o = e.target.closest && e.target.closest('.dy-opt');
     if (o && host.contains(o)) return answer(o.closest('.dy-card'), +o.dataset.k);
+    if (e.target.closest && e.target.closest('#dyShare')) {
+      var k = L.streak(), m = L.deck().mastered || 0;
+      return L.shareCard({ kicker: 'Learning streak', big: '🔥 ' + k, title: k + '-Day Learning Streak', sub: 'Best ' + L.best() + ' days · ' + m + ' questions mastered',
+        text: '🔥 I am on a ' + k + '-day learning streak', accent: '#fb923c', file: 'techforge-streak-' + k, alt: k + '-day learning streak on TechForge' }, 'dyShare');
+    }
     var n = e.target.closest && e.target.closest('[data-next]');
     if (n && host.contains(n)) { qi++; nextCard(); var f = document.querySelector('#dyRevCard .dy-opt'); if (f) f.focus({ preventScroll: true }); }
   });
