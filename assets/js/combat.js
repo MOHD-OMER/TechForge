@@ -181,6 +181,9 @@
     if (!open.length) return '<p class="cc-msg"><i class="ti ti-lock" aria-hidden="true"></i> Your missions open with your journey\'s weeks. Unlock a week to start.</p>';
     var d = db(), mine = d.g[S.key] || {}, next = 0;
     for (var i = 0; i < S.list.length; i++) if (!S.list[i].locked && !mine[S.list[i].key]) { next = i; break; }
+    /* sent from an island stop (world.html): #g=<course>&l=<lesson> launches that lesson's mission */
+    var want = (global.location.hash.match(/[&#]l=([^&]+)/) || [])[1];
+    if (want) for (var w = 0; w < S.list.length; w++) if (S.list[w].key === decodeURIComponent(want) && !S.list[w].locked) { next = w; break; }
     return '<div class="cc-intro"><p class="cc-kicker">Ready, pilot</p>' +
       '<p>Each enemy is a question from your lessons. Pick the right answer — click it or press <kbd>1</kbd>–<kbd>4</kbd> — to fire. A wrong one costs a shield.</p>' +
       '<button type="button" class="cc-btn" data-cc="play" data-i="' + next + '"><i class="ti ti-rocket" aria-hidden="true"></i> Launch: ' + esc(S.list[next].title) + '</button></div>';

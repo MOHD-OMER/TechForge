@@ -144,7 +144,7 @@ flowchart LR
 <!-- stats:start -->
 | | |
 |---|---|
-| Lessons | **338** pages, every one hand-written |
+| Lessons | **339** pages, every one hand-written |
 | Roadmaps | **32** — 14 topic, 18 career paths |
 | Interview questions | **433** across 13 banks |
 | Tracks | **16** |
@@ -337,6 +337,26 @@ bar (and the phone's bottom bar) has:
 Before you choose (no goal yet), the home page shows a **progress ring** for
 every lesson on the site, with a button to personalise.
 
+### 🏝️ Game Islands
+
+**Play** (the top bar, the phone's bottom bar and the home page) opens
+[`world.html`](world.html): a game world where **every course and career is
+an island of games**, on an animated ocean. The islands hold games only — the
+lessons and roadmaps stay in their own sections, unchanged.
+
+- **The map:** the *Topic Sea* (14 roadmaps) and the *Career Archipelago* (18
+  careers). Each island is drawn in SVG from its name, with its own coastline,
+  colour and scenery (code towers, crystals, domes, peaks), its landmark icon
+  and the stars you have won there. Your journey's island has your ⛵.
+- **An island** (`world.html#g=<course>`): its game modes — **Code Combat**
+  now; *Boss Rush*, *Endless Survival* and *Output Prediction* marked
+  *coming soon* — and a route of **levels**, one per lesson quiz, every fifth
+  a boss. A level opens when the one before it is won (and on a journey when
+  its week is open); won levels show their stars, and the route turns gold as
+  you go. A level opens straight into its Code Combat mission.
+- On a journey you play your own courses' islands; the others ask you to add
+  the course first.
+
 ### 🔥 Daily streak and Revise
 
 [`daily.html`](daily.html), reached from the **🔥 flame** in the top bar:
@@ -502,8 +522,8 @@ Three constraints shape everything:
 <!-- structure:start -->
 | Path | Contents |
 |---|---|
-| `assets/css/` | Design system and per-section styles — 13 files |
-| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 16 files |
+| `assets/css/` | Design system and per-section styles — 14 files |
+| `assets/js/` | Progress, search, roadmap renderer, topic manifest — 17 files |
 | `tools/` | Generators — pages, roadmaps, navbar, search index, social card — 13 files |
 | `scripts/` | Verification suite; each one is a CI gate — 13 files |
 | `roadmaps/` | Topic and career roadmaps, rendered from embedded graphs — 32 pages |
