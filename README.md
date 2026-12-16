@@ -12,7 +12,7 @@
 
 [![Play Code Combat](https://img.shields.io/badge/🎮_play-Code_Combat-a78bfa?style=for-the-badge)](https://techforge-dev.vercel.app/code-combat.html)
 
-[![Version](https://img.shields.io/badge/version-3.4.0-22c55e?style=flat-square)](RELEASES.md)
+[![Version](https://img.shields.io/badge/version-3.5.0-22c55e?style=flat-square)](RELEASES.md)
 [![License](https://img.shields.io/badge/license-MIT-8da0bb?style=flat-square)](LICENSE)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-22d3ee?style=flat-square)](#️-architecture)
 [![WCAG 2.1 AA](https://img.shields.io/badge/WCAG%202.1%20AA-enforced%20in%20CI-a78bfa?style=flat-square)](#-verification)
@@ -33,11 +33,9 @@
 </div>
 
 > [!TIP]
-> **New:** 🔥 a daily streak, one question a day and a Revise deck that brings
-> back every question you missed.
->
-> **v3.4** — 🔊 sound and music in Code Combat · 💖 an **Interested**
-> list for explorers · 📱 phone roadmaps drawn as real, connected flowcharts.
+> **v3.5** — 🏝️ **Game Islands**: an island of games for every course ·
+> 🔥 a daily streak, one question a day and a Revise deck · 📤 shareable
+> achievement cards.
 > [See everything that changed →](RELEASES.md)
 
 <div align="center">
@@ -627,7 +625,8 @@ Full notes in **[RELEASES.md](RELEASES.md)**.
 
 | Version | Highlight |
 |---|---|
-| **v3.4.0** | Explore without tracking, an Interested list, a phone flowchart and sound in Code Combat |
+| **v3.5.0** | Game Islands, a daily streak with a Revise deck, and share cards |
+| v3.4.0 | Explore without tracking, an Interested list, a phone flowchart and sound in Code Combat |
 | v3.3.0 | The site becomes your course, week by week — plus Code Combat and a phone-first layout |
 | v3.2.0 | Every roadmap becomes a clickable tree that always fits the screen |
 | v3.1.1 | The README and the social card, generated from the repository |
